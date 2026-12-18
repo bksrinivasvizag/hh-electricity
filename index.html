@@ -1,0 +1,1993 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HH Electricity">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Harmony House Electricity</title>
+<script src="config.js"></script>
+<style>
+:root{font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#152e2a;background:#edf4f1;
+  --green:#17634f;--dark:#123d35;--pale:#d4f0e3;--line:#d3e4de;--muted:#55706a;--good:#18723a;--bad:#b42323;--amber:#fac775}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:#15332d;background:#fff;border:1px solid #a6bfb6;border-radius:9px;padding:8px 10px;min-width:0;max-width:100%}
+button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:is(button,input,select,textarea):focus-visible{outline:3px solid #29927a;outline-offset:2px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:var(--dark);color:#fff;
+  padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top))}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--pale);display:grid;place-items:center;flex:none}
+.logo svg{width:20px;height:20px}
+h1{font-size:18px;font-weight:650;letter-spacing:-.01em}
+h2{font-size:17px;font-weight:650}
+h3{font-size:15px;font-weight:650}
+.tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header button{background:var(--pale);border-color:transparent;color:var(--dark);padding:5px 10px;font-size:14px}
+header .ghost{background:transparent;color:var(--pale);border-color:#4f7d72}
+.badge{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--pale);color:var(--dark);font-weight:600}
+.badge[data-state=pending],.badge[data-state=offline],.badge[data-state=signin],.badge[data-state=saving]{background:#fff1ca;color:#5c4210}
+.badge[data-state=error]{background:#fbe1e1;color:#7a1f1f}
+#status{max-width:900px;margin:0 auto;padding:8px 14px 0;font-size:14px;color:var(--muted)}
+#status:empty{display:none}
+main{max-width:900px;margin:0 auto;padding:10px 12px calc(84px + env(safe-area-inset-bottom))}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.pad{padding:12px 14px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.card{background:#eef5f2;border-radius:10px;padding:8px 10px}
+.card .lbl{font-size:12px;color:var(--muted)}
+.card .big{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+@media (max-width:420px){.card .big{font-size:17px}}
+.meter-line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.meter-line .right{text-align:right}
+.compare{margin-top:8px;font-size:14px}
+.up{color:var(--bad)}.down{color:var(--good)}
+.next{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:12px;background:var(--pale);border-color:transparent;color:var(--dark);text-align:left}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 14px;border-top:1px solid var(--line)}
+.check .what{flex:1;min-width:0;font-size:14px}
+.check .what b{font-weight:650}
+.check button{font-size:13px;padding:5px 9px;flex:none}
+.warn-dot{color:#8a5a00}
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+.filters select,.filters label{flex:1;min-width:130px;font-size:15px}
+.filters label{display:grid;gap:2px;font-size:13px;font-weight:600;color:var(--muted)}
+.filters label select{font-size:15px;color:#15332d}
+.month-row{display:flex;gap:10px;width:100%;max-width:none;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:9px 14px;font-weight:400}
+.month-row:first-child{border-top:0}
+.month-row:hover{background:#f3f8f6}
+.month-row .when{flex:0 0 86px;font-weight:650}
+@media (max-width:480px){.month-row{gap:8px;padding:9px 12px}.month-row .when{flex-basis:76px}}
+.month-row .when small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.month-row .meters{flex:1;min-width:0;font-size:13px;color:#3b5550}
+.month-row .meters span{display:block}
+.month-row .tot{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.month-row .tot small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.divider{padding:6px 14px;background:#eef5f2;border-top:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted)}
+.fy-head{padding:6px 14px;background:#eef5f2;border-top:1px solid var(--line);font-weight:650;display:flex;justify-content:space-between;font-size:14px}
+.fy-head:first-child{border-top:0}
+.flag{color:#8a5a00;font-size:12px;font-weight:600}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{border-bottom:1px solid #e1ebe7;padding:5px 7px;font-size:14px;white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:650;vertical-align:bottom}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:650;background:#eef5f2}
+.chart{padding:8px 10px 2px}
+.chart svg{width:100%;height:auto;display:block}
+.chart .bar{fill:#5dcaa5}.chart .bar.hi{fill:#1d9e75}
+.chart text{font-size:11px;fill:#55706a}
+.exports{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.exports button{font-size:14px;padding:6px 10px}
+.empty{padding:16px 14px;color:var(--muted)}
+#workspace:not([data-view=home]) #homeView,#workspace:not([data-view=readings]) #readingsView,#workspace:not([data-view=reports]) #reportsView{display:none}
+nav.views{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.views button{flex:1;border:0;border-radius:0;background:none;padding:9px 0 10px;font-size:14px;font-weight:500;color:var(--muted)}
+nav.views button[aria-pressed=true]{color:var(--green);font-weight:650;box-shadow:inset 0 3px 0 var(--green)}
+.fab{position:fixed;right:16px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:7;width:54px;height:54px;border-radius:50%;border:0;
+  background:var(--green);color:#fff;font-size:30px;font-weight:400;line-height:1;padding:0;box-shadow:0 3px 10px #123d3555}
+@media (min-width:900px){
+  nav.views{position:static;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;padding:0}
+  main{padding-bottom:24px}
+  .fab{bottom:24px;right:24px}
+  .home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+}
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 20px);color:inherit}
+dialog::backdrop{background:#0d2a2480}
+dialog form{padding:16px;display:grid;gap:10px}
+dialog h2:focus{outline:none}
+@media (max-width:899px){
+  dialog{margin:calc(8px + env(safe-area-inset-top)) auto auto}
+  dialog form{padding:14px;gap:8px}
+}
+dialog label{display:grid;gap:3px;font-size:14px;font-weight:600}
+dialog input{width:100%;font-size:16px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:8px 12px 10px;margin:0;display:grid;gap:8px}
+legend{font-weight:650;padding:0 4px}
+legend .num{font-weight:500;color:var(--muted);font-size:13px;margin-left:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.grid2>*{min-width:0}
+label.tick{display:flex;gap:8px;align-items:center;font-weight:500}
+label.tick input{width:auto}
+.calc{background:#eef5f2;border-radius:8px;padding:6px 9px;font-size:13px;color:#3b5550}
+.calc b{color:#152e2a;font-weight:650}
+.hint{font-size:13px;color:#8a5a00;font-weight:500}
+.suggested{outline:3px solid var(--amber);outline-offset:1px}
+.linkish{background:none;border:0;padding:2px 0;color:var(--green);font-weight:600;justify-self:start;font-size:14px}
+.warn{background:#fff1ca;color:#5c4210;border-radius:8px;padding:7px 10px;font-size:14px}
+.warn:empty{display:none}
+.warn ul{margin:4px 0 0;padding-left:18px}
+.error{color:var(--bad);font-size:14px}
+.error:empty{display:none}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.actions .spacer{flex:1}
+.actions button{white-space:nowrap}
+.primary{background:var(--green);border-color:var(--green);color:#fff}
+.danger{color:var(--bad);border-color:#e2a9a9}
+@media print{
+  header,nav.views,.fab,#status,.filters,.exports,#homeView,#readingsView{display:none!important}
+  body,:root{background:#fff}
+  main{padding:0;max-width:none}
+  .panel{border:0}
+  #workspace #reportsView{display:block!important}
+  .table-wrap{overflow:visible}
+  th,td{font-size:11px;padding:3px 5px}
+}
+</style>
+<header>
+ <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#123d35" d="M13.5 2 4.5 13.5h6L9 22l10.5-13h-6.5L15 2z"/></svg></div>
+ <h1>Harmony House Electricity</h1>
+ <div class="tools">
+  <span id="fileState" class="badge" role="status" hidden></span>
+  <button type="button" id="syncNow" hidden>Sync now</button>
+  <button type="button" id="signIn" hidden>Sign in with Microsoft</button>
+  <button type="button" id="signOut" class="ghost" hidden>Sign out</button>
+ </div>
+</header>
+<p id="status" role="status">Loading…</p>
+<main>
+<div id="workspace" data-view="home" hidden>
+ <nav class="views" id="views" aria-label="Views">
+  <button type="button" data-view="home">Home</button>
+  <button type="button" data-view="readings">Readings</button>
+  <button type="button" data-view="reports">Reports</button>
+ </nav>
+ <section id="homeView" aria-label="Home">
+  <div class="home-grid">
+   <div>
+    <div class="panel pad" id="lastBill"></div>
+    <div class="panel" id="checks"></div>
+   </div>
+   <div class="panel">
+    <div class="pad"><h2>Bill amount, last 12 months</h2></div>
+    <div class="chart" id="homeChart"></div>
+   </div>
+  </div>
+ </section>
+ <section id="readingsView" class="panel" aria-label="Readings">
+  <div class="filters">
+   <select id="readingsYear" aria-label="Financial year"></select>
+  </div>
+  <div id="readings"></div>
+  <div class="exports">
+   <button type="button" id="readingsExcel">Export to Excel</button>
+   <button type="button" id="readingsCsv">Export as CSV</button>
+  </div>
+ </section>
+ <section id="reportsView" class="panel" aria-label="Reports">
+  <div class="filters">
+   <label>Report<select id="reportType">
+    <option value="months">Month by month</option>
+    <option value="years">Year by year</option>
+    <option value="meter">One meter</option>
+   </select></label>
+   <label id="periodField">Period<select id="reportPeriod"></select></label>
+   <label id="meterField">Meter<select id="reportMeter"></select></label>
+   <label id="measureField">Chart<select id="reportMeasure">
+    <option value="amount">Bill amount</option>
+    <option value="units">Units</option>
+    <option value="perUnit">Cost per unit</option>
+    <option value="rmd">RMD</option>
+   </select></label>
+  </div>
+  <div class="pad" style="padding-bottom:0"><h2 id="reportTitle"></h2></div>
+  <div class="chart" id="reportChart"></div>
+  <div class="table-wrap"><table id="reportTable"></table></div>
+  <div class="exports">
+   <button type="button" id="reportExcel">Export to Excel</button>
+   <button type="button" id="reportCsv">Export as CSV</button>
+   <button type="button" id="reportPrint">Print</button>
+  </div>
+ </section>
+</div>
+</main>
+<button type="button" class="fab" id="newBill" aria-label="Add a bill" title="Add a bill" hidden>+</button>
+<dialog id="billDialog" aria-labelledby="billTitle">
+ <form id="billForm" novalidate>
+  <h2 id="billTitle" tabindex="-1">New bill</h2>
+  <label id="monthField">Bill month<input id="billMonth" type="month"></label>
+  <p class="hint" id="billHint" hidden></p>
+  <div id="meterFields" style="display:grid;gap:10px"></div>
+  <button type="button" class="linkish" id="otherMeters">Show other meters</button>
+  <label>Note<input id="billNote" maxlength="200" autocomplete="off"></label>
+  <div class="warn" id="billWarn" role="status"></div>
+  <p class="error" id="billError" role="alert"></p>
+  <div class="actions">
+   <button type="button" class="danger" id="deleteBill">Delete month</button>
+   <span class="spacer"></span>
+   <button type="button" id="cancelBill">Cancel</button>
+   <button type="submit" class="primary" id="saveBill">Save</button>
+  </div>
+ </form>
+</dialog>
+<script>
+'use strict';
+// ---------------------------------------------------------------------------
+// The sheet layout. The app only works if row 2 still has these headings, so a
+// changed layout is noticed before anything is written.
+// ---------------------------------------------------------------------------
+const SHEET_NAME='Harmony House';
+const FIRST_ROW=3;
+const LAYOUT={
+  month:'A', note:'AC', totals:{units:'Z',amount:'AA',perUnit:'AB'},
+  meters:[
+    {key:'site',title:'B1',cols:{date:'B',reading:'C',units:'D',amount:'E',perUnit:'F'}},
+    {key:'f12',title:'G1',cols:{date:'G',reading:'H',units:'I',amount:'J',perUnit:'K',rmd:'L',perDay:'M'}},
+    {key:'f34',title:'N1',cols:{date:'N',reading:'O',units:'P',amount:'Q',perUnit:'R',rmd:'X',perDay:'Y'}},
+    {key:'f4',title:'S1',cols:{date:'S',reading:'T',units:'U',amount:'V',perUnit:'W'}},
+  ],
+};
+const HEADINGS={date:'reading date',reading:'meter reading',units:'no. of units',amount:'bill amount',
+  perUnit:'per unit cost',rmd:'rmd',perDay:'per day'};
+
+const utf8=new TextEncoder();
+const decoder=new TextDecoder();
+const get=id=>document.getElementById(id);
+const mainNS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const relationNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const excelType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const EPOCH=Date.UTC(1899,11,30);
+const DAY=86400000;
+const whole=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+const two=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const upTo2=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+const rupees=value=>value==null||!Number.isFinite(value)?'–':'₹'+whole.format(Math.round(value));
+const units=value=>value==null||!Number.isFinite(value)?'–':whole.format(Math.round(value));
+const rate=value=>value==null||!Number.isFinite(value)?'–':'₹'+two.format(value);
+const status=message=>{get('status').textContent=message;};
+const unsupported=message=>{throw new Error(message);};
+const local=(node,name)=>Array.from(node.children).find(child=>child.localName===name);
+const all=(node,name)=>Array.from(node.getElementsByTagNameNS('*',name));
+const isIso=value=>typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const isoOf=serial=>new Date(EPOCH+Math.round(serial)*DAY).toISOString().slice(0,10);
+const serialOf=iso=>(Date.parse(iso+'T00:00:00Z')-EPOCH)/DAY;
+const showDate=iso=>isIso(iso)?iso.slice(8)+'-'+iso.slice(5,7)+'-'+iso.slice(0,4):iso;
+const monthLabel=month=>month?monthNames[Number(month.slice(5))-1]+' '+month.slice(0,4):'No month';
+const nextMonth=month=>{let [y,m]=month.split('-').map(Number);m++;if(m>12){m=1;y++;}return y+'-'+String(m).padStart(2,'0');};
+const addMonths=(month,count)=>{let [y,m]=month.split('-').map(Number);const total=y*12+m-1+count;return Math.floor(total/12)+'-'+String(total%12+1).padStart(2,'0');};
+const fyOf=month=>{const [y,m]=month.split('-').map(Number);return m>=4?y:y-1;};
+const fyLabel=year=>year+'–'+String((year+1)%100).padStart(2,'0');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const daysBetween=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/DAY);
+const median=list=>{const sorted=list.filter(Number.isFinite).sort((a,b)=>a-b);if(!sorted.length)return null;
+  const mid=sorted.length>>1;return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;};
+const short=consumer=>consumer?'…'+consumer.slice(-4):'';
+const colNumber=col=>{let n=0;for(const ch of col)n=n*26+ch.charCodeAt(0)-64;return n;};
+const colName=n=>{let name='';while(n>0){const m=(n-1)%26;name=String.fromCharCode(65+m)+name;n=(n-m-1)/26;}return name;};
+const splitAddress=address=>{const match=/^([A-Z]+)(\d+)$/.exec(address);return [match[1],Number(match[2])];};
+const escapeHtml=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+
+// ---------------------------------------------------------------------------
+// Reading and writing .xlsx files (a ZIP of XML parts)
+// ---------------------------------------------------------------------------
+const crcTable=Array.from({length:256},(_,byte)=>{
+  for (let bit=0;bit<8;bit++) byte=(byte>>>1)^((byte&1)?0xedb88320:0);
+  return byte;
+});
+function crc32(bytes) {
+  let crc=0xffffffff;
+  for (const byte of bytes) crc=(crc>>>8)^crcTable[(crc^byte)&255];
+  return (crc^0xffffffff)>>>0;
+}
+const xml=bytes=>{
+  const document=new DOMParser().parseFromString(decoder.decode(bytes),'application/xml');
+  if (document.getElementsByTagName('parsererror').length) unsupported('A part of the workbook could not be read.');
+  return document;
+};
+function readZip(buffer) {
+  const bytes=new Uint8Array(buffer);
+  const view=new DataView(buffer);
+  const parts=new Map();
+  let end=bytes.length-22;
+  while (end>=Math.max(0,bytes.length-65557) && view.getUint32(end,true)!==0x06054b50) end--;
+  if (end<0 || view.getUint32(end,true)!==0x06054b50) unsupported('This is not a valid .xlsx workbook.');
+  const count=view.getUint16(end+10,true);
+  let offset=view.getUint32(end+16,true);
+  for (let index=0;index<count;index++) {
+    if (view.getUint32(offset,true)!==0x02014b50) unsupported('The Excel file has an unsupported ZIP format.');
+    if (view.getUint16(offset+8,true)&1) unsupported('This workbook is encrypted.');
+    const method=view.getUint16(offset+10,true);
+    const crc=view.getUint32(offset+16,true);
+    const length=view.getUint32(offset+20,true);
+    const size=view.getUint32(offset+24,true);
+    const nameLength=view.getUint16(offset+28,true);
+    const extra=view.getUint16(offset+30,true);
+    const comment=view.getUint16(offset+32,true);
+    const position=view.getUint32(offset+42,true);
+    const name=decoder.decode(bytes.subarray(offset+46,offset+46+nameLength));
+    if (view.getUint32(position,true)!==0x04034b50) unsupported('The Excel file has a damaged ZIP entry.');
+    const start=position+30+view.getUint16(position+26,true)+view.getUint16(position+28,true);
+    parts.set(name,{method,crc,size,bytes:bytes.subarray(start,start+length)});
+    offset+=46+nameLength+extra+comment;
+  }
+  return parts;
+}
+async function readPart(parts,name) {
+  const part=parts.get(name);
+  if (!part) unsupported('The workbook is missing '+name+'.');
+  if (part.method===0) return part.bytes;
+  if (part.method!==8) unsupported('The workbook uses an unsupported compression format.');
+  if (typeof DecompressionStream==='undefined') unsupported('Open the app in a current version of your browser.');
+  const stream=new Blob([part.bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function packedPart(bytes) {
+  const crc=crc32(bytes);
+  if (typeof CompressionStream==='undefined') return {method:0,crc,size:bytes.length,bytes};
+  const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return {method:8,crc,size:bytes.length,bytes:new Uint8Array(await new Response(stream).arrayBuffer())};
+}
+const storedPart=bytes=>({method:0,crc:crc32(bytes),size:bytes.length,bytes});
+function zip(parts) {
+  const chunks=[], directory=[];
+  let position=0, directorySize=0;
+  const header=length=>new DataView(new ArrayBuffer(length));
+  const u16=(view,offset,value)=>view.setUint16(offset,value,true);
+  const u32=(view,offset,value)=>view.setUint32(offset,value,true);
+  for (const [path,part] of parts) {
+    const name=utf8.encode(path);
+    const record=header(30);
+    u32(record,0,0x04034b50);u16(record,4,20);u16(record,6,0x800);u16(record,8,part.method);u16(record,12,33);
+    u32(record,14,part.crc);u32(record,18,part.bytes.length);u32(record,22,part.size);u16(record,26,name.length);
+    chunks.push(record.buffer,name,part.bytes);
+    const central=header(46);
+    u32(central,0,0x02014b50);u16(central,4,20);u16(central,6,20);u16(central,8,0x800);
+    u16(central,10,part.method);u16(central,14,33);u32(central,16,part.crc);u32(central,20,part.bytes.length);
+    u32(central,24,part.size);u16(central,28,name.length);u32(central,42,position);
+    directory.push(central.buffer,name);
+    directorySize+=46+name.length;
+    position+=30+name.length+part.bytes.length;
+  }
+  const end=header(22);
+  u32(end,0,0x06054b50);u16(end,8,parts.size);u16(end,10,parts.size);
+  u32(end,12,directorySize);u32(end,16,position);
+  return new Blob([...chunks,...directory,end.buffer],{type:excelType});
+}
+async function fingerprint(buffer) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
+// ---------------------------------------------------------------------------
+// The workbook in memory
+// ---------------------------------------------------------------------------
+let wb=null;
+const refPattern=/(?<![A-Z0-9_.])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Z0-9_.(])/g;
+function shiftFormula(text,rows,cols) {
+  return text.replace(refPattern,(_,fixedCol,col,fixedRow,row)=>
+    fixedCol+(fixedCol?col:colName(colNumber(col)+cols))+fixedRow+(fixedRow?row:Number(row)+rows));
+}
+// Shared formulas (one formula Excel reuses down a column) are written out cell by cell,
+// so each cell can be read and changed on its own. Excel reads both forms the same way.
+function expandSharedFormulas(data) {
+  const anchors=new Map();
+  for (const row of data.children) {
+    for (const cell of row.children) {
+      const formula=local(cell,'f');
+      if (formula?.getAttribute('t')!=='shared') continue;
+      const id=formula.getAttribute('si');
+      const [col,line]=splitAddress(cell.getAttribute('r'));
+      if (formula.hasAttribute('ref') && formula.textContent) anchors.set(id,{col:colNumber(col),line,text:formula.textContent});
+      else {
+        const anchor=anchors.get(id);
+        if (!anchor) unsupported('A shared formula in the sheet could not be read.');
+        formula.textContent=shiftFormula(anchor.text,line-anchor.line,colNumber(col)-anchor.col);
+      }
+      for (const name of ['t','ref','si']) formula.removeAttribute(name);
+    }
+  }
+}
+async function readWorkbook(buffer,name) {
+  const parts=readZip(buffer);
+  const book=xml(await readPart(parts,'xl/workbook.xml'));
+  const flag=all(book,'workbookPr')[0]?.getAttribute('date1904');
+  if (flag==='1' || flag==='true') unsupported('This workbook uses the 1904 date system, which the app does not support.');
+  const sheets=all(book,'sheet');
+  const entry=sheets.find(sheet=>sheet.getAttribute('name')===SHEET_NAME)??(sheets.length===1?sheets[0]:null);
+  if (!entry) unsupported('The workbook has no tab named “'+SHEET_NAME+'”.');
+  const rels=xml(await readPart(parts,'xl/_rels/workbook.xml.rels'));
+  const relation=all(rels,'Relationship').find(item=>item.getAttribute('Id')===entry.getAttributeNS(relationNS,'id'));
+  if (!relation) unsupported('The “'+SHEET_NAME+'” tab could not be found in the workbook.');
+  const target=relation.getAttribute('Target');
+  const sheetPath=target.startsWith('/')?target.slice(1):'xl/'+target;
+  const sheet=xml(await readPart(parts,sheetPath));
+  const data=all(sheet,'sheetData')[0];
+  if (!data) unsupported('The sheet has no data.');
+  const strings=parts.has('xl/sharedStrings.xml')
+    ? all(xml(await readPart(parts,'xl/sharedStrings.xml')),'si').map(item=>all(item,'t').map(text=>text.textContent).join('')) : [];
+  expandSharedFormulas(data);
+  const rows=new Map(), cells=new Map();
+  for (const row of data.children) {
+    rows.set(Number(row.getAttribute('r')),row);
+    for (const cell of row.children) cells.set(cell.getAttribute('r'),cell);
+  }
+  const opened={name,parts,book,sheetPath,sheet,data,rows,cells,strings};
+  checkLayout(opened);
+  opened.model=buildModel(opened);
+  return opened;
+}
+function cellValue(book,address) {
+  const cell=book.cells.get(address);
+  if (!cell) return null;
+  const type=cell.getAttribute('t');
+  const value=local(cell,'v')?.textContent;
+  if (type==='s') return book.strings[Number(value)]??null;
+  if (type==='inlineStr') return all(cell,'t').map(text=>text.textContent).join('');
+  if (type==='e') return {error:value};
+  if (type==='str') return value??'';
+  if (type==='b') return value==='1';
+  if (value===undefined || value==='') return null;
+  const number=Number(value);
+  return Number.isFinite(number)?number:value;
+}
+const hasFormula=(book,address)=>Boolean(book.cells.get(address) && local(book.cells.get(address),'f'));
+function checkLayout(book) {
+  const text=address=>String(cellValue(book,address)??'').replace(/\s+/g,' ').trim().toLowerCase();
+  const expect=(address,words)=>{
+    if (!text(address).startsWith(words)) unsupported('The sheet layout has changed: cell '+address+' should say “'+words+'”. The app does not change the file until this is sorted out.');
+  };
+  expect('A2','month');
+  for (const meter of LAYOUT.meters) for (const [field,col] of Object.entries(meter.cols)) expect(col+'2',HEADINGS[field]);
+  expect('Z2','total units');expect('AA2','total amount');expect('AB2','total per unit');
+}
+const numberOrNull=value=>typeof value==='number' && Number.isFinite(value)?value:null;
+const dateValue=value=>typeof value==='number'?isoOf(value):typeof value==='string' && value.trim()?value.trim():null;
+function buildModel(book) {
+  const value=address=>cellValue(book,address);
+  const meters=LAYOUT.meters.map(meter=>{
+    const title=String(value(meter.title)??'').replace(/\s+/g,' ').trim();
+    const consumer=(title.match(/\d{9,}/)||[''])[0];
+    const name=title.split(/\(Consumer|\d{9,}/)[0].trim()||meter.key;
+    const shortName=name.replace(/\s+floors?$/i,'').replace(/\s+and\s+/i,' & ');
+    return {...meter,name,shortName,consumer};
+  });
+  const rows=[], seen=new Map();
+  const last=Math.max(...book.rows.keys());
+  for (let line=FIRST_ROW;line<=last;line++) {
+    if (!book.rows.has(line)) continue;
+    const entry={row:line,meters:{},note:String(value(LAYOUT.note+line)??'').trim()};
+    for (const meter of meters) {
+      const c=meter.cols;
+      const reading={
+        date:dateValue(value(c.date+line)),reading:numberOrNull(value(c.reading+line)),
+        units:numberOrNull(value(c.units+line)),unitsTyped:value(c.units+line)!==null && !hasFormula(book,c.units+line),
+        amount:numberOrNull(value(c.amount+line)),perUnit:numberOrNull(value(c.perUnit+line)),
+        rmd:c.rmd?numberOrNull(value(c.rmd+line)):null,perDay:c.perDay?numberOrNull(value(c.perDay+line)):null,
+      };
+      if (reading.date!==null || reading.reading!==null || reading.amount!==null || reading.unitsTyped) entry.meters[meter.key]=reading;
+    }
+    const month=value(LAYOUT.month+line);
+    if (typeof month==='number') entry.month=isoOf(month).slice(0,7);
+    else if (typeof month==='string' && month.trim()) {entry.label=month.trim();entry.month=null;}
+    else if (Object.keys(entry.meters).length) entry.month=null;
+    else continue;
+    if (entry.month) {entry.nth=seen.get(entry.month)??0;seen.set(entry.month,entry.nth+1);}
+    let total=0, amount=0, billed=0, counted=false, paid=false;
+    for (const reading of Object.values(entry.meters)) {
+      if (reading.units!==null) {total+=reading.units;counted=true;}
+      if (reading.amount!==null) {amount+=reading.amount;paid=true;if (reading.units) billed+=reading.units;}
+    }
+    entry.total={units:counted?total:null,amount:paid?amount:null,perUnit:billed?amount/billed:null};
+    rows.push(entry);
+  }
+  const months=rows.filter(entry=>entry.month);
+  const recent=months.slice(-3);
+  for (const meter of meters) meter.active=recent.some(entry=>entry.meters[meter.key]?.reading!=null);
+  return {meters,rows,months};
+}
+const meterOf=key=>wb.model.meters.find(meter=>meter.key===key);
+function previousReading(line,meter) {
+  // The last row above this one with a meter reading for this meter.
+  const rows=wb.model.rows.filter(entry=>entry.row<line && entry.meters[meter.key]?.reading!=null);
+  const entry=rows[rows.length-1];
+  return entry?{row:entry.row,month:entry.month,...entry.meters[meter.key]}:null;
+}
+
+// ---------------------------------------------------------------------------
+// Formulas: the app works out the same values Excel would, so the file shows
+// right numbers even before Excel opens it (Excel also recalculates on opening).
+// ---------------------------------------------------------------------------
+class NotSupported extends Error {}
+const isError=value=>value!==null && typeof value==='object' && 'error' in value;
+function cellsOf(range) {
+  const [from,to]=range.split(':');
+  const [c1,r1]=splitAddress(from), [c2,r2]=splitAddress(to??from);
+  const list=[];
+  for (let line=Math.min(r1,r2);line<=Math.max(r1,r2);line++)
+    for (let col=Math.min(colNumber(c1),colNumber(c2));col<=Math.max(colNumber(c1),colNumber(c2));col++) list.push(colName(col)+line);
+  return list;
+}
+function evaluateFormula(text,valueOf) {
+  const tokens=[];
+  const pattern=/\s*(?:([A-Z][A-Z0-9.]*)\(|(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?)|(\d+(?:\.\d+)?(?:E[+-]?\d+)?|\.\d+)|([-+*/(),]))/y;
+  let index=0;
+  while (index<text.length) {
+    pattern.lastIndex=index;
+    const match=pattern.exec(text);
+    if (!match) {if (/^\s*$/.test(text.slice(index))) break;throw new NotSupported();}
+    index=pattern.lastIndex;
+    if (match[1]) tokens.push({kind:'fn',value:match[1]});
+    else if (match[2]) tokens.push({kind:'ref',value:match[2].replaceAll('$','')});
+    else if (match[3]) tokens.push({kind:'num',value:Number(match[3])});
+    else tokens.push({kind:'op',value:match[4]});
+  }
+  let at=0;
+  const is=op=>tokens[at]?.kind==='op' && tokens[at].value===op;
+  const expect=op=>{if (!is(op)) throw new NotSupported();at++;};
+  const expression=()=>{let node=term();while (is('+')||is('-')) node={op:tokens[at++].value,a:node,b:term()};return node;};
+  const term=()=>{let node=unary();while (is('*')||is('/')) node={op:tokens[at++].value,a:node,b:unary()};return node;};
+  const unary=()=>{if (is('-')) {at++;return {op:'neg',a:unary()};} if (is('+')) {at++;return unary();} return primary();};
+  const primary=()=>{
+    const token=tokens[at++];
+    if (!token) throw new NotSupported();
+    if (token.kind==='num') return {num:token.value};
+    if (token.kind==='ref') return {ref:token.value};
+    if (token.kind==='fn') {
+      const args=[];
+      if (!is(')')) {args.push(expression());while (is(',')) {at++;args.push(expression());}}
+      expect(')');
+      return {fn:token.value,args};
+    }
+    if (token.kind==='op' && token.value==='(') {const node=expression();expect(')');return node;}
+    throw new NotSupported();
+  };
+  const tree=expression();
+  if (at!==tokens.length) throw new NotSupported();
+  const scalar=value=>{
+    if (value===null) return 0;
+    if (typeof value==='number') return value;
+    if (typeof value==='boolean') return value?1:0;
+    if (isError(value)) return value;
+    const number=Number(String(value).trim());
+    return String(value).trim()!=='' && Number.isFinite(number)?number:{error:'#VALUE!'};
+  };
+  const run=node=>{
+    if ('num' in node) return node.num;
+    if ('ref' in node) {if (node.ref.includes(':')) throw new NotSupported();return scalar(valueOf(node.ref));}
+    if (node.op==='neg') {const a=run(node.a);return isError(a)?a:-a;}
+    if (node.op) {
+      const a=run(node.a);if (isError(a)) return a;
+      const b=run(node.b);if (isError(b)) return b;
+      if (node.op==='+') return a+b;
+      if (node.op==='-') return a-b;
+      if (node.op==='*') return a*b;
+      return b===0?{error:'#DIV/0!'}:a/b;
+    }
+    if (node.fn==='SUM') {
+      let sum=0;
+      for (const arg of node.args) {
+        if ('ref' in arg) {
+          for (const address of cellsOf(arg.ref)) {
+            const value=valueOf(address);
+            if (isError(value)) return value;
+            if (typeof value==='number') sum+=value;
+          }
+        } else {
+          const value=run(arg);
+          if (isError(value)) return value;
+          sum+=value;
+        }
+      }
+      return sum;
+    }
+    if (node.fn==='ROUND' && node.args.length===2) {
+      const value=run(node.args[0]), digits=run(node.args[1]);
+      if (isError(value)) return value;
+      if (isError(digits)) return digits;
+      const factor=10**Math.trunc(digits);
+      return Math.sign(value)*Math.round(Math.abs(value)*factor)/factor;
+    }
+    throw new NotSupported();
+  };
+  return run(tree);
+}
+function writeValue(cell,value) {
+  for (const child of Array.from(cell.children)) if (child.localName!=='f') child.remove();
+  cell.removeAttribute('t');
+  if (value===null || value===undefined) return;
+  const append=(parent,name,text)=>{
+    const element=cell.ownerDocument.createElementNS(mainNS,name);
+    if (text!==undefined) element.textContent=text;
+    parent.append(element);
+    return element;
+  };
+  if (isError(value)) {cell.setAttribute('t','e');append(cell,'v',value.error);}
+  else if (typeof value==='string') {
+    if (local(cell,'f')) {cell.setAttribute('t','str');append(cell,'v',value);}
+    else {
+      cell.setAttribute('t','inlineStr');
+      append(append(cell,'is'),'t',value).setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+    }
+  } else if (typeof value==='boolean') {cell.setAttribute('t','b');append(cell,'v',value?'1':'0');}
+  else append(cell,'v',String(value));
+}
+function recalculate(book) {
+  const value=address=>cellValue(book,address);
+  for (const line of [...book.rows.keys()].sort((a,b)=>a-b)) {
+    for (const cell of book.rows.get(line).children) {
+      const formula=local(cell,'f');
+      if (!formula || formula.getAttribute('t')) continue;
+      let result;
+      try {result=evaluateFormula(formula.textContent,value);}
+      catch(error) {if (error instanceof NotSupported) continue;throw error;}
+      writeValue(cell,result);
+    }
+  }
+}
+function styleFor(col,line) {
+  // A new cell takes the look of the nearest cell above it in the same column.
+  for (let row=line;row>=Math.max(FIRST_ROW,line-40);row--) {
+    const style=wb.cells.get(col+row)?.getAttribute('s');
+    if (style) return style;
+  }
+  return null;
+}
+function setCell(address,{value=null,formula=null}={}) {
+  const [col,line]=splitAddress(address);
+  const row=wb.rows.get(line);
+  let cell=wb.cells.get(address);
+  if (!cell) {
+    cell=wb.sheet.createElementNS(mainNS,'c');
+    cell.setAttribute('r',address);
+    const style=styleFor(col,line-1);
+    if (style) cell.setAttribute('s',style);
+    const after=Array.from(row.children).find(item=>colNumber(splitAddress(item.getAttribute('r'))[0])>colNumber(col));
+    row.insertBefore(cell,after??null);
+    wb.cells.set(address,cell);
+  }
+  local(cell,'f')?.remove();
+  if (formula) {
+    const element=wb.sheet.createElementNS(mainNS,'f');
+    element.textContent=formula;
+    cell.prepend(element);
+  }
+  writeValue(cell,value);
+}
+function clearCell(address) {
+  const cell=wb.cells.get(address);
+  if (!cell) return;
+  local(cell,'f')?.remove();
+  writeValue(cell,null);
+}
+function unitsFormula(line,meter) {
+  const previous=previousReading(line,meter);
+  if (!previous) unsupported('There is no earlier reading for '+meter.name+'. Tick “New meter fitted” and type the units from the bill.');
+  return 'SUM('+meter.cols.reading+line+'-'+meter.cols.reading+previous.row+')';
+}
+function perDayFormula(line,meter) {
+  const c=meter.cols, previous=previousReading(line,meter);
+  const date=cellValue(wb,c.date+line);
+  if (previous && typeof date==='number' && typeof cellValue(wb,c.date+previous.row)==='number') {
+    return 'SUM('+c.units+line+'/('+c.date+line+'-'+c.date+previous.row+'))';
+  }
+  return 'SUM('+c.units+line+'/30)';
+}
+function hasData(line,meter) {
+  const c=meter.cols;
+  return [c.date,c.reading,c.amount].some(col=>cellValue(wb,col+line)!==null) ||
+    (cellValue(wb,c.units+line)!==null && !hasFormula(wb,c.units+line));
+}
+function finishMeterCells(line,meter) {
+  const c=meter.cols;
+  if (!hasData(line,meter)) {
+    // The meter has no figures left in this row: clear its worked-out cells too.
+    for (const col of [c.units,c.perUnit,c.perDay].filter(Boolean)) if (hasFormula(wb,col+line)) clearCell(col+line);
+    return;
+  }
+  if (cellValue(wb,c.units+line)===null && !hasFormula(wb,c.units+line)) setCell(c.units+line,{formula:unitsFormula(line,meter)});
+  if (!hasFormula(wb,c.perUnit+line)) setCell(c.perUnit+line,{formula:'SUM('+c.amount+line+'/'+c.units+line+')'});
+  if (c.perDay && !hasFormula(wb,c.perDay+line)) setCell(c.perDay+line,{formula:perDayFormula(line,meter)});
+  const t=LAYOUT.totals;
+  if (!hasFormula(wb,t.units+line)) setCell(t.units+line,{formula:'SUM('+LAYOUT.meters.map(m=>m.cols.units+line).join('+')+')'});
+  if (!hasFormula(wb,t.amount+line)) setCell(t.amount+line,{formula:'SUM('+LAYOUT.meters.map(m=>m.cols.amount+line).join(',')+')'});
+  if (!hasFormula(wb,t.perUnit+line)) setCell(t.perUnit+line,{formula:'SUM('+t.amount+line+'/'+t.units+line+')'});
+}
+function afterChange() {
+  recalculate(wb);
+  wb.model=buildModel(wb);
+  wb.changed=true;
+}
+
+// ---------------------------------------------------------------------------
+// Changes. Each change finds its month row again by month (and which of two
+// rows for the same month), so it can be applied to a newer copy of the file.
+// ---------------------------------------------------------------------------
+const ALREADY_DONE=Symbol('already done');
+const conflict=message=>{const error=new Error(message);error.conflict=true;return error;};
+const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+function findRow(target) {
+  return wb.model.rows.filter(entry=>entry.month===target.month)[target.nth]??null;
+}
+function fieldValue(entry,meterKey,field) {
+  if (field==='note') return entry.note||null;
+  const reading=entry.meters[meterKey];
+  if (field==='units') return reading?.unitsTyped?reading.units:'calc';
+  return reading?.[field]??null;
+}
+function writeField(entry,meter,field,value) {
+  const line=entry.row;
+  if (field==='note') {
+    if (value) setCell(LAYOUT.note+line,{value});
+    else clearCell(LAYOUT.note+line);
+    return;
+  }
+  const col=meter.cols[field];
+  if (!col) unsupported(meter.name+' has no '+field+' column.');
+  if (field==='units') {
+    if (value==='calc') setCell(col+line,{formula:unitsFormula(line,meter)});
+    else setCell(col+line,{value});
+  } else if (field==='date') {
+    if (value===null) clearCell(col+line);
+    else if (isIso(value)) setCell(col+line,{value:serialOf(value)});
+    else unsupported('Dates must be picked from the calendar.');
+  } else if (value===null) clearCell(col+line);
+  else setCell(col+line,{value});
+}
+function snapshot(entry) {
+  return JSON.stringify([entry.month,entry.note,Object.entries(entry.meters).map(([key,r])=>
+    [key,r.date,r.reading,r.amount,r.rmd,r.unitsTyped?r.units:'calc'])]);
+}
+function matchesEntry(reading,entry) {
+  return reading && reading.date===entry.date && reading.reading===entry.reading &&
+    (reading.amount??null)===(entry.amount??null) && (reading.rmd??null)===(entry.rmd??null) &&
+    (entry.units==null || reading.units===entry.units);
+}
+function applyAdd(change) {
+  const existing=wb.model.rows.filter(entry=>entry.month===change.month);
+  const meters=Object.entries(change.meters);
+  if (existing.length) {
+    const entry=existing[0];
+    if (meters.every(([key,reading])=>matchesEntry(entry.meters[key],reading))) return ALREADY_DONE;
+    if (existing.length===1 && meters.every(([key])=>!entry.meters[key])) {
+      // The month row is there but these meters are still empty: fill them in.
+      for (const [key,reading] of meters) fillMeter(entry.row,meterOf(key),reading);
+      if (change.note && !entry.note) writeField(entry,null,'note',change.note);
+      afterChange();
+      return;
+    }
+    throw conflict('A bill for '+monthLabel(change.month)+' is already in the sheet, probably entered on another device. Open that month to check it');
+  }
+  const months=wb.model.months;
+  const last=months[months.length-1];
+  if (last && change.month<=last.month) throw conflict(monthLabel(last.month)+' is already in the sheet, so '+monthLabel(change.month)+' can’t be added after it. Add it in Excel if it is really missing');
+  const lastRow=wb.model.rows[wb.model.rows.length-1]?.row??FIRST_ROW-1;
+  const line=lastRow+1;
+  if (!wb.rows.has(line)) {
+    const template=wb.rows.get(last?.row??lastRow);
+    const row=template?template.cloneNode(false):wb.sheet.createElementNS(mainNS,'row');
+    row.setAttribute('r',line);
+    row.removeAttribute('spans');
+    const following=Array.from(wb.data.children).find(node=>Number(node.getAttribute('r'))>line);
+    wb.data.insertBefore(row,following??null);
+    wb.rows.set(line,row);
+  }
+  setCell(LAYOUT.month+line,{value:serialOf(change.month+'-01')});
+  for (const [key,reading] of meters) fillMeter(line,meterOf(key),reading);
+  if (change.note) setCell(LAYOUT.note+line,{value:change.note});
+  afterChange();
+}
+function fillMeter(line,meter,reading) {
+  const c=meter.cols;
+  setCell(c.date+line,{value:serialOf(reading.date)});
+  setCell(c.reading+line,{value:reading.reading});
+  if (reading.units!=null) setCell(c.units+line,{value:reading.units});
+  if (reading.amount!=null) setCell(c.amount+line,{value:reading.amount});
+  if (c.rmd && reading.rmd!=null) setCell(c.rmd+line,{value:reading.rmd});
+  // Work out the dependent cells only after the date and reading are in.
+  wb.model=buildModel(wb);
+  finishMeterCells(line,meter);
+}
+function applyChange(change) {
+  if (change.type==='add') return applyAdd(change);
+  const entry=findRow(change.target);
+  if (change.type==='delete') {
+    if (!entry) return ALREADY_DONE;
+    if (entry!==wb.model.rows[wb.model.rows.length-1]) throw conflict('Only the last month can be deleted, and another month was added after it');
+    if (snapshot(entry)!==change.snapshot) throw conflict(monthLabel(entry.month)+' was changed on another device, so it was not deleted');
+    const row=wb.rows.get(entry.row);
+    for (const cell of row.children) wb.cells.delete(cell.getAttribute('r'));
+    row.remove();
+    wb.rows.delete(entry.row);
+    afterChange();
+    return;
+  }
+  if (!entry) throw conflict(monthLabel(change.target.month)+' is no longer in the sheet');
+  const current=fieldValue(entry,change.meter,change.field);
+  if (same(current,change.value)) return ALREADY_DONE;
+  if (!same(current,change.old)) {
+    const shown=current===null?'empty':change.field==='date' && isIso(current)?showDate(current):current==='calc'?'worked out from the readings':current;
+    throw conflict('another device changed it to “'+shown+'”');
+  }
+  const meter=change.meter?meterOf(change.meter):null;
+  writeField(entry,meter,change.field,change.value);
+  if (meter) {wb.model=buildModel(wb);finishMeterCells(entry.row,meter);}
+  afterChange();
+}
+const fieldNames={date:'reading date',reading:'meter reading',amount:'bill amount',rmd:'RMD',units:'units',note:'note'};
+function describeChange(change) {
+  if (change.type==='add') return 'New bill for '+monthLabel(change.month);
+  if (change.type==='delete') return 'Deleting '+monthLabel(change.target.month);
+  const meter=change.meter?meterOf(change.meter)?.name+' ':'';
+  return 'Change of '+meter+fieldNames[change.field]+' in '+monthLabel(change.target.month);
+}
+
+// ---------------------------------------------------------------------------
+// Things to check: cells that look wrong. Nothing is changed until you fix them.
+// ---------------------------------------------------------------------------
+const IGNORED_KEY='hh-electricity-ignored';
+const ignored=()=>new Set(JSON.parse(localStorage.getItem(IGNORED_KEY)||'[]'));
+function findChecks() {
+  const checks=[], done=new Set();
+  const {meters,months}=wb.model;
+  const add=(entry,meter,field,message,suggestion)=>{
+    const key=[entry.month,entry.nth,meter.key,field,JSON.stringify(fieldValue(entry,meter.key,field))].join('|');
+    if (done.has(meter.key+entry.row+field)) return;
+    done.add(meter.key+entry.row+field);
+    checks.push({entry,meter,field,message,suggestion,key});
+  };
+  for (const meter of meters) {
+    const rmds=months.map(entry=>entry.meters[meter.key]?.rmd).filter(Number.isFinite);
+    const usualRmd=median(rmds);
+    let previousDate=null;
+    for (const entry of months) {
+      const reading=entry.meters[meter.key];
+      if (!reading) continue;
+      const other=Object.entries(entry.meters).map(([key,item])=>key!==meter.key?item.date:null).find(isIso);
+      const suggestion=(after)=>other && (!after || other>after)?other:null;
+      const monthStart=entry.month+'-01';
+      if (reading.date!==null && !isIso(reading.date)) {
+        add(entry,meter,'date','Reading date was typed as text: “'+reading.date+'”',suggestion(previousDate));
+      } else if (isIso(reading.date)) {
+        if (previousDate && reading.date<=previousDate) {
+          add(entry,meter,'date','Reading date '+showDate(reading.date)+' is not after the one before ('+showDate(previousDate)+')',suggestion(previousDate));
+        } else if (reading.date<monthStart) {
+          add(entry,meter,'date','Reading date '+showDate(reading.date)+' is before the bill month starts',suggestion(previousDate));
+        }
+      }
+      if (usualRmd && reading.rmd!==null && reading.rmd>3*usualRmd) {
+        const tenth=Math.round(reading.rmd*10)/100;
+        add(entry,meter,'rmd','RMD '+upTo2.format(reading.rmd)+' is much higher than usual (about '+upTo2.format(usualRmd)+')',
+          tenth<=3*usualRmd?tenth:null);
+      }
+      // Units or cost per unit far from the same meter's months around it: often a mistyped reading.
+      // Only the last three years: older bills are rarely at hand to check against.
+      const recent=entry.month>=addMonths(months[months.length-1].month,-35);
+      const around=!recent?[]:months.filter(item=>item!==entry && Math.abs(item.row-entry.row)<=6 && item.meters[meter.key])
+        .map(item=>item.meters[meter.key]);
+      const usualUnits=median(around.map(item=>item.units).filter(value=>value>0));
+      const usualRate=median(around.map(item=>item.perUnit).filter(value=>value>0));
+      if (reading.units>0 && reading.amount>0 && usualRate && around.length>=4 &&
+          (reading.perUnit<0.5*usualRate || reading.perUnit>2*usualRate)) {
+        add(entry,meter,'reading',units(reading.units)+' units for '+rupees(reading.amount)+' is '+rate(reading.perUnit)+
+          ' a unit; usually about '+rate(usualRate)+'. Check the meter reading '+units(reading.reading),null);
+      } else if (reading.units>0 && usualUnits && around.length>=4 && reading.units>3*usualUnits) {
+        add(entry,meter,'reading',units(reading.units)+' units is far more than usual (about '+units(usualUnits)+
+          '). Check the meter reading '+units(reading.reading),null);
+      }
+      if (reading.units!==null && reading.units<0 && !reading.unitsTyped) {
+        add(entry,meter,'reading','Meter reading '+units(reading.reading)+' is lower than the one before, so the units are negative',null);
+      }
+      if (isIso(reading.date) && (!previousDate || reading.date>previousDate)) previousDate=reading.date;
+      else if (reading.date!==null && !isIso(reading.date)) {/* keep the last good date */}
+    }
+  }
+  const skip=ignored();
+  return checks.filter(check=>!skip.has(check.key)).sort((a,b)=>b.entry.row-a.entry.row);
+}
+
+// ---------------------------------------------------------------------------
+// Screens
+// ---------------------------------------------------------------------------
+function element(tag,className,text) {
+  const node=document.createElement(tag);
+  if (className) node.className=className;
+  if (text!==undefined) node.textContent=text;
+  return node;
+}
+function billedMonths() {return wb.model.months.filter(entry=>entry.total.amount!==null);}
+function sameMonthLastYear(entry) {
+  const target=addMonths(entry.month,-12);
+  return wb.model.months.filter(item=>item.month===target && item.total.amount!==null).pop()??null;
+}
+function renderHome() {
+  const box=get('lastBill');
+  box.replaceChildren();
+  const last=billedMonths().pop();
+  if (!last) {box.append(element('p','muted','No bills in the sheet yet.'));}
+  else {
+    const read=Object.values(last.meters).map(item=>item.date).find(isIso);
+    box.append(element('p','muted small','Last bill · '+monthLabel(last.month)+(read?' (read '+showDate(read)+')':'')));
+    const cards=element('div','cards');
+    for (const [label,value] of [['Total amount',rupees(last.total.amount)],['Total units',units(last.total.units)],['Per unit',rate(last.total.perUnit)]]) {
+      const card=element('div','card');
+      card.append(element('div','lbl',label),element('div','big',value));
+      cards.append(card);
+    }
+    box.append(cards);
+    for (const meter of wb.model.meters) {
+      const reading=last.meters[meter.key];
+      if (!reading) continue;
+      const line=element('div','meter-line');
+      const left=element('div');
+      left.append(element('div','',meter.name),element('div','muted small',[
+        reading.rmd!==null?'RMD '+upTo2.format(reading.rmd):'',reading.perDay!==null?upTo2.format(reading.perDay)+' units a day':''].filter(Boolean).join(' · ')));
+      const right=element('div','right');
+      right.append(element('div','num',units(reading.units)+' units · '+rupees(reading.amount)),element('div','muted small num',rate(reading.perUnit)+' per unit'));
+      line.append(left,right);
+      box.append(line);
+    }
+    const before=sameMonthLastYear(last);
+    if (before) {
+      const change=last.total.amount-before.total.amount;
+      const percent=before.total.amount?Math.round(change/before.total.amount*100):0;
+      const line=element('p','compare');
+      line.append(element('span','muted','vs '+monthLabel(before.month)+' ('+rupees(before.total.amount)+'): '),
+        element('span',change>0?'up':'down',(change>0?rupees(change)+' more':rupees(-change)+' less')+' ('+(percent>0?'+':'')+percent+'%)'));
+      box.append(line);
+    }
+  }
+  const next=element('button','next');
+  next.type='button';
+  const upcoming=nextBillMonth();
+  next.append(element('span','',upcoming?'Add the '+monthLabel(upcoming)+' bill':'Add a bill'),element('span','','+'));
+  next.onclick=()=>openBill();
+  box.append(next);
+  renderChecks();
+  const recent=billedMonths().slice(-12);
+  get('homeChart').innerHTML=barChart(recent.map(entry=>({label:monthNames[Number(entry.month.slice(5))-1],
+    value:entry.total.amount,title:monthLabel(entry.month)+': '+rupees(entry.total.amount)})),rupees,{width:chartWidth('homeChart')});
+}
+function renderChecks() {
+  const box=get('checks');
+  box.replaceChildren();
+  const checks=findChecks();
+  const head=element('div','pad');
+  head.append(element('h2','',checks.length?'Things to check ('+checks.length+')':'Things to check'));
+  head.append(element('p','muted small',checks.length?'These cells look wrong. Nothing changes until you fix one and save it.':'Nothing looks wrong in the sheet.'));
+  box.append(head);
+  for (const check of checks) {
+    const row=element('div','check');
+    const what=element('div','what');
+    const title=element('div');
+    title.append(element('b','',monthLabel(check.entry.month)),document.createTextNode(' · '+check.meter.name));
+    what.append(title,element('div','',check.message+'.'));
+    if (check.suggestion!==null && check.suggestion!==undefined) {
+      what.append(element('div','muted small','Likely meant: '+(check.field==='date'?showDate(check.suggestion):upTo2.format(check.suggestion))));
+    }
+    const fix=element('button','primary','Fix');
+    fix.type='button';
+    fix.onclick=()=>openBill(check.entry,{meter:check.meter.key,field:check.field,value:check.suggestion,message:check.message});
+    const skip=element('button','','Ignore');
+    skip.type='button';
+    skip.title='Stop showing this on this device';
+    skip.onclick=()=>{
+      const list=ignored();list.add(check.key);
+      localStorage.setItem(IGNORED_KEY,JSON.stringify([...list]));
+      renderChecks();
+    };
+    row.append(what,fix,skip);
+    box.append(row);
+  }
+}
+function chartWidth(id) {
+  // Draw the chart at the size it is shown, so its text stays readable on phones and wide screens.
+  const box=get(id).clientWidth || get('workspace').clientWidth-24;
+  return Math.max(280,Math.min(880,(box||600)-20));
+}
+function barChart(items,format,{height=170,width=600}={}) {
+  const values=items.map(item=>item.value).filter(Number.isFinite);
+  if (!values.length) return '<p class="empty">No figures for this period.</p>';
+  const max=Math.max(...values,0)||1;
+  width=Math.max(width,items.length*12);
+  const top=16, bottom=20, plot=height-top-bottom;
+  const step=width/items.length, bar=Math.min(30,step*0.7);
+  const longest=Math.max(...items.map(item=>String(item.label).length));
+  const every=Math.max(1,Math.ceil((longest*6.5+6)/step));
+  let out='<svg viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Bar chart">';
+  items.forEach((item,index)=>{
+    const x=index*step+(step-bar)/2;
+    if (Number.isFinite(item.value)) {
+      const h=Math.max(1,Math.max(0,item.value)/max*plot);
+      out+='<rect class="bar'+(index===items.length-1?' hi':'')+'" x="'+x.toFixed(1)+'" y="'+(top+plot-h).toFixed(1)+'" width="'+bar.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2"><title>'+escapeHtml(item.title??item.label)+'</title></rect>';
+    }
+    if (index%every===0 || index===items.length-1) out+='<text x="'+(index*step+step/2).toFixed(1)+'" y="'+(height-5)+'" text-anchor="middle">'+escapeHtml(item.label)+'</text>';
+  });
+  const best=items.reduce((a,b)=>(b.value??-Infinity)>(a.value??-Infinity)?b:a);
+  const bestIndex=items.indexOf(best);
+  out+='<text x="'+Math.min(width-30,Math.max(30,bestIndex*step+step/2)).toFixed(1)+'" y="11" text-anchor="middle">'+escapeHtml(format(best.value))+'</text>';
+  return out+'</svg>';
+}
+function financialYears() {
+  return [...new Set(wb.model.months.map(entry=>fyOf(entry.month)))].sort((a,b)=>b-a);
+}
+function renderReadings() {
+  const picker=get('readingsYear');
+  const years=financialYears();
+  const chosen=picker.value;
+  picker.replaceChildren(new Option('All years','all'),...years.map(year=>new Option('Year '+fyLabel(year)+' (Apr–Mar)',String(year))));
+  picker.value=chosen && [...picker.options].some(option=>option.value===chosen)?chosen:String(years[0]??'all');
+  const box=get('readings');
+  box.replaceChildren();
+  const flagged=new Set(findChecks().map(check=>check.entry.row));
+  const rows=wb.model.rows.filter(entry=>picker.value==='all' || (entry.month && fyOf(entry.month)===Number(picker.value)) ||
+    (!entry.month && picker.value!=='all' && rowYearNear(entry)===Number(picker.value)));
+  let year=null;
+  for (const entry of rows.slice().reverse()) {
+    if (entry.month && fyOf(entry.month)!==year) {
+      year=fyOf(entry.month);
+      const inYear=rows.filter(item=>item.month && fyOf(item.month)===year);
+      const head=element('div','fy-head');
+      head.append(element('span','','Year '+fyLabel(year)),element('span','num',rupees(sum(inYear.map(item=>item.total.amount)))));
+      box.append(head);
+    }
+    if (entry.label) {box.append(element('div','divider',entry.label));continue;}
+    const button=element('button','month-row');
+    button.type='button';
+    const when=element('div','when',monthLabel(entry.month));
+    if (entry.nth) when.append(element('small','','second row'));
+    const read=Object.values(entry.meters).map(item=>item.date).find(isIso);
+    if (read) when.append(element('small','','read '+showDate(read)));
+    const meters=element('div','meters');
+    for (const meter of wb.model.meters) {
+      const reading=entry.meters[meter.key];
+      if (!reading) continue;
+      meters.append(element('span','',meter.shortName+': '+units(reading.units)+' u'+(reading.amount!==null?' · '+rupees(reading.amount):' · no bill')+
+        (reading.unitsTyped?' · new meter':'')));
+    }
+    if (flagged.has(entry.row)) meters.append(element('span','flag','Something here to check'));
+    if (entry.note) meters.append(element('span','muted',entry.note));
+    const total=element('div','tot',rupees(entry.total.amount));
+    total.append(element('small','',units(entry.total.units)+' units'));
+    button.append(when,meters,total);
+    button.onclick=()=>openBill(entry);
+    box.append(button);
+  }
+  if (!rows.length) box.append(element('p','empty','No readings for this year.'));
+}
+function rowYearNear(entry) {
+  const before=wb.model.months.filter(item=>item.row<entry.row).pop();
+  return before?fyOf(before.month):null;
+}
+const sum=list=>{const values=list.filter(Number.isFinite);return values.length?values.reduce((a,b)=>a+b,0):null;};
+
+// Reports: each report is a title, column headings and rows, so it can be shown, exported and printed alike.
+let currentReport=null;
+function periodRows(period) {
+  const months=wb.model.months;
+  if (period==='all') return months;
+  if (period==='last12') {
+    const last=months[months.length-1];
+    if (!last) return [];
+    const from=addMonths(last.month,-11);
+    return months.filter(entry=>entry.month>=from);
+  }
+  return months.filter(entry=>fyOf(entry.month)===Number(period));
+}
+function renderReports() {
+  const type=get('reportType').value;
+  const periodPicker=get('reportPeriod'), meterPicker=get('reportMeter');
+  const chosenPeriod=periodPicker.value, chosenMeter=meterPicker.value;
+  periodPicker.replaceChildren(new Option('Last 12 months','last12'),...financialYears().map(year=>new Option('Year '+fyLabel(year),String(year))),new Option('All years','all'));
+  periodPicker.value=[...periodPicker.options].some(option=>option.value===chosenPeriod)?chosenPeriod:'last12';
+  meterPicker.replaceChildren(...wb.model.meters.slice().sort((a,b)=>b.active-a.active).map(meter=>new Option(meter.name+(meter.active?'':' (not in use)'),meter.key)));
+  meterPicker.value=[...meterPicker.options].some(option=>option.value===chosenMeter)?chosenMeter:meterPicker.options[0].value;
+  get('periodField').hidden=type==='years';
+  get('meterField').hidden=type!=='meter';
+  const measure=get('reportMeasure').value;
+  const rmdOption=get('reportMeasure').querySelector('option[value=rmd]');
+  rmdOption.hidden=type!=='meter';
+  if (type!=='meter' && measure==='rmd') get('reportMeasure').value='amount';
+  const report=type==='years'?yearReport():type==='meter'?meterReport(meterOf(meterPicker.value),periodPicker.value):monthReport(periodPicker.value);
+  currentReport=report;
+  get('reportTitle').textContent=report.title;
+  const format={amount:rupees,units,perUnit:rate,rmd:value=>upTo2.format(value)}[get('reportMeasure').value];
+  get('reportChart').innerHTML=barChart(report.chart.map(item=>({label:item.label,title:item.title+': '+format(item[get('reportMeasure').value]),
+    value:item[get('reportMeasure').value]})),format,{width:chartWidth('reportChart')});
+  const table=get('reportTable');
+  table.replaceChildren();
+  const head=table.createTHead().insertRow();
+  report.columns.forEach(column=>{const th=element('th',column.numeric?'n':'',column.label);head.append(th);});
+  const body=table.createTBody();
+  for (const row of report.rows) {
+    const tr=body.insertRow();
+    if (row.total) tr.className='total';
+    report.columns.forEach((column,index)=>{
+      const value=row.cells[index];
+      tr.append(element('td',column.numeric?'n':'',column.format?column.format(value):value??''));
+    });
+  }
+  if (!report.rows.length) {
+    const tr=body.insertRow();
+    const td=element('td','empty','No figures for this period.');
+    td.colSpan=report.columns.length;
+    tr.append(td);
+  }
+}
+const money={label:'',numeric:true,format:rupees,kind:'money'};
+const count={label:'',numeric:true,format:units,kind:'number'};
+const perUnitColumn={label:'Per unit',numeric:true,format:rate,kind:'decimal'};
+function totalsOf(entries) {
+  const amount=sum(entries.map(entry=>entry.total.amount));
+  const unitsTotal=sum(entries.map(entry=>entry.total.units));
+  let billed=0;
+  for (const entry of entries) for (const reading of Object.values(entry.meters))
+    if (reading.amount!==null && reading.units) billed+=reading.units;
+  return {amount,units:unitsTotal,perUnit:billed&&amount!==null?amount/billed:null};
+}
+function monthReport(period) {
+  const entries=periodRows(period);
+  const meters=wb.model.meters.filter(meter=>entries.some(entry=>entry.meters[meter.key]));
+  const columns=[{label:'Month'}];
+  for (const meter of meters) columns.push({...count,label:meter.shortName+' units'},{...money,label:meter.shortName+' ₹'});
+  columns.push({...count,label:'Total units'},{...money,label:'Total ₹'},perUnitColumn);
+  const rows=entries.map(entry=>({cells:[monthLabel(entry.month)+(entry.nth?' (2nd row)':''),
+    ...meters.flatMap(meter=>[entry.meters[meter.key]?.units??null,entry.meters[meter.key]?.amount??null]),
+    entry.total.units,entry.total.amount,entry.total.perUnit]}));
+  if (entries.length>1) {
+    const t=totalsOf(entries);
+    rows.push({total:true,cells:['Total',...meters.flatMap(meter=>[sum(entries.map(entry=>entry.meters[meter.key]?.units)),
+      sum(entries.map(entry=>entry.meters[meter.key]?.amount))]),t.units,t.amount,t.perUnit]});
+  }
+  const name=period==='last12'?'last 12 months':period==='all'?'all years':'year '+fyLabel(Number(period));
+  return {title:'Month by month, '+name,columns,rows,
+    chart:entries.map(entry=>({label:monthNames[Number(entry.month.slice(5))-1]+(period==='all'?' '+entry.month.slice(2,4):''),
+      title:monthLabel(entry.month),amount:entry.total.amount,units:entry.total.units,perUnit:entry.total.perUnit}))};
+}
+function yearReport() {
+  const years=financialYears().slice().reverse();
+  const columns=[{label:'Year (Apr–Mar)'},{label:'Months',numeric:true,kind:'number'},{...count,label:'Units'},{...money,label:'Amount'},
+    perUnitColumn,{...money,label:'Average a month'}];
+  const chart=[];
+  const rows=years.map(year=>{
+    const entries=wb.model.months.filter(entry=>fyOf(entry.month)===year);
+    const t=totalsOf(entries);
+    const billed=new Set(entries.filter(entry=>entry.total.amount!==null).map(entry=>entry.month)).size;
+    chart.push({label:fyLabel(year).replace(/^20/,''),title:'Year '+fyLabel(year),amount:t.amount,units:t.units,perUnit:t.perUnit});
+    return {cells:[fyLabel(year),billed,t.units,t.amount,t.perUnit,billed&&t.amount!==null?t.amount/billed:null]};
+  }).reverse();
+  return {title:'Year by year (April to March)',columns,rows,chart:chart};
+}
+function meterReport(meter,period) {
+  const entries=periodRows(period).filter(entry=>entry.meters[meter.key]);
+  const columns=[{label:'Month'},{label:'Read on'},{...count,label:'Reading'},{...count,label:'Units'},{...money,label:'Amount'},perUnitColumn];
+  if (meter.cols.rmd) columns.push({label:'RMD',numeric:true,format:value=>value==null?'–':upTo2.format(value),kind:'decimal'});
+  if (meter.cols.perDay) columns.push({label:'Units a day',numeric:true,format:value=>value==null?'–':upTo2.format(value),kind:'decimal'});
+  const rows=entries.map(entry=>{
+    const r=entry.meters[meter.key];
+    const cells=[monthLabel(entry.month)+(entry.nth?' (2nd row)':''),isIso(r.date)?showDate(r.date):r.date??'',r.reading,r.units,r.amount,r.perUnit];
+    if (meter.cols.rmd) cells.push(r.rmd);
+    if (meter.cols.perDay) cells.push(r.perDay);
+    return {cells};
+  });
+  if (entries.length>1) {
+    const readings=entries.map(entry=>entry.meters[meter.key]);
+    const unitsTotal=sum(readings.map(r=>r.units));
+    const amountTotal=sum(readings.map(r=>r.amount));
+    const billed=sum(readings.filter(r=>r.amount!==null && r.units>0).map(r=>r.units));
+    const cells=['Total','',null,unitsTotal,amountTotal,billed&&amountTotal!==null?amountTotal/billed:null];
+    if (meter.cols.rmd) cells.push(null);
+    if (meter.cols.perDay) cells.push(null);
+    rows.push({total:true,cells});
+  }
+  const name=period==='last12'?'last 12 months':period==='all'?'all years':'year '+fyLabel(Number(period));
+  return {title:meter.name+(meter.consumer?' ('+meter.consumer+')':'')+', '+name,columns,rows,
+    chart:entries.map(entry=>{const r=entry.meters[meter.key];return {label:monthNames[Number(entry.month.slice(5))-1],
+      title:monthLabel(entry.month),amount:r.amount,units:r.units,perUnit:r.perUnit,rmd:r.rmd};})};
+}
+function readingsReport() {
+  const picker=get('readingsYear').value;
+  const report=monthReport(picker==='all'?'all':picker);
+  return report;
+}
+
+// Exports
+function saveFile(blob,name) {
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+function reportWorkbook(report) {
+  const packageNS='http://schemas.openxmlformats.org/package/2006';
+  const media='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const clean=value=>String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const text=(address,value,style=0)=>'<c r="'+address+'" t="inlineStr"'+(style?' s="'+style+'"':'')+'><is><t xml:space="preserve">'+clean(value)+'</t></is></c>';
+  const style={money:1,number:2,decimal:3};
+  const lines=['<row r="1">'+report.columns.map((column,index)=>text(colName(index+1)+'1',column.label,4)).join('')+'</row>'];
+  report.rows.forEach((row,rowIndex)=>{
+    const line=rowIndex+2;
+    lines.push('<row r="'+line+'">'+row.cells.map((value,index)=>{
+      const address=colName(index+1)+line;
+      if (value===null || value===undefined || value==='') return '';
+      if (typeof value==='number') return '<c r="'+address+'" s="'+(style[report.columns[index].kind]??0)+'"><v>'+value+'</v></c>';
+      return text(address,value,row.total?4:0);
+    }).join('')+'</row>');
+  });
+  const widths=report.columns.map((column,index)=>'<col min="'+(index+1)+'" max="'+(index+1)+'" width="'+Math.max(10,Math.min(26,column.label.length+3))+'" customWidth="1"/>').join('');
+  const parts={
+    '[Content_Types].xml':'<Types xmlns="'+packageNS+'/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+media+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+media+'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="'+media+'styles+xml"/></Types>',
+    '_rels/.rels':'<Relationships xmlns="'+packageNS+'/relationships"><Relationship Id="rId1" Type="'+relationNS+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml':'<workbook xmlns="'+mainNS+'" xmlns:r="'+relationNS+'"><bookViews><workbookView/></bookViews><sheets><sheet name="Report" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+packageNS+'/relationships"><Relationship Id="rId1" Type="'+relationNS+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+relationNS+'/styles" Target="styles.xml"/></Relationships>',
+    'xl/styles.xml':'<styleSheet xmlns="'+mainNS+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+    'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+mainNS+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths+'</cols><sheetData>'+lines.join('')+'</sheetData></worksheet>',
+  };
+  return zip(new Map(Object.entries(parts).map(([path,part])=>[path,storedPart(utf8.encode(part))])));
+}
+function reportCsv(report) {
+  const escape=value=>value===null||value===undefined?'':typeof value==='number'?String(Math.round(value*100)/100):
+    '"'+String(value).replace(/^\s*[=+@-]/,text=>"'"+text).replaceAll('"','""')+'"';
+  const lines=[report.columns.map(column=>escape(column.label)),...report.rows.map(row=>row.cells.map(escape))];
+  return new Blob(['\ufeff',lines.map(line=>line.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+}
+const fileName=title=>'Harmony House Electricity - '+title.replace(/[\\/:*?"<>|]/g,'-');
+get('reportExcel').onclick=()=>{if (currentReport) saveFile(reportWorkbook(currentReport),fileName(currentReport.title)+'.xlsx');};
+get('reportCsv').onclick=()=>{if (currentReport) saveFile(reportCsv(currentReport),fileName(currentReport.title)+'.csv');};
+get('reportPrint').onclick=()=>print();
+get('readingsExcel').onclick=()=>{const report=readingsReport();saveFile(reportWorkbook(report),fileName(report.title)+'.xlsx');};
+get('readingsCsv').onclick=()=>{const report=readingsReport();saveFile(reportCsv(report),fileName(report.title)+'.csv');};
+for (const id of ['reportType','reportPeriod','reportMeter','reportMeasure']) get(id).onchange=renderReports;
+get('readingsYear').onchange=renderReadings;
+
+function render() {
+  if (!wb) return;
+  renderHome();
+  renderReadings();
+  renderReports();
+}
+function showView(view) {
+  get('workspace').dataset.view=view;
+  for (const button of get('views').querySelectorAll('button')) button.setAttribute('aria-pressed',String(button.dataset.view===view));
+}
+get('views').onclick=event=>{
+  const button=event.target.closest('button[data-view]');
+  if (button) {showView(button.dataset.view);render();scrollTo(0,0);}
+};
+let resizeTimer=0;
+addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,250);});
+function showWorkbook() {
+  get('workspace').hidden=false;
+  get('newBill').hidden=false;
+  showView(get('workspace').dataset.view||'home');
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// The bill window: add a month, or edit one
+// ---------------------------------------------------------------------------
+const billDialog=get('billDialog');
+let editing=null, confirmWarnings=false, focusField=null;
+function nextBillMonth() {
+  const months=wb?.model.months??[];
+  return months.length?nextMonth(months[months.length-1].month):null;
+}
+function meterFieldset(meter,reading,line) {
+  const box=element('fieldset');
+  box.dataset.meter=meter.key;
+  const legend=element('legend','',meter.name);
+  if (meter.consumer) legend.append(element('span','num',short(meter.consumer)));
+  box.append(legend);
+  const grid=element('div','grid2');
+  const field=(label,name,type,value)=>{
+    const wrap=element('label','',label);
+    const input=element('input');
+    input.type=type;input.dataset.field=name;
+    if (type==='number') {input.inputMode='decimal';input.step='any';input.min='0';}
+    if (value!==null && value!==undefined) input.value=value;
+    wrap.append(input);
+    grid.append(wrap);
+    return input;
+  };
+  field('Reading date','date','date',isIso(reading?.date)?reading.date:'');
+  field('Meter reading','reading','number',reading?.reading);
+  field('Bill amount (₹)','amount','number',reading?.amount);
+  if (meter.cols.rmd) field('RMD','rmd','number',reading?.rmd);
+  box.append(grid);
+  if (reading?.date && !isIso(reading.date)) {
+    box.append(element('p','hint','In the sheet the date is typed as text: “'+reading.date+'”. Pick the right date, or leave it empty to keep it.'));
+  }
+  const tick=element('label','tick');
+  const newMeter=element('input');
+  newMeter.type='checkbox';newMeter.dataset.field='newMeter';
+  newMeter.checked=Boolean(reading?.unitsTyped);
+  tick.append(newMeter,document.createTextNode('New meter fitted (type the units from the bill)'));
+  box.append(tick);
+  const unitsLabel=element('label','','Units on this bill');
+  const unitsInput=element('input');
+  unitsInput.type='number';unitsInput.inputMode='decimal';unitsInput.step='any';unitsInput.min='0';unitsInput.dataset.field='units';
+  if (reading?.unitsTyped) unitsInput.value=reading.units;
+  unitsLabel.append(unitsInput);
+  unitsLabel.hidden=!newMeter.checked;
+  box.append(unitsLabel);
+  const calc=element('p','calc');
+  box.append(calc);
+  const update=()=>{unitsLabel.hidden=!newMeter.checked;showCalculation(box,meter,line);};
+  box.addEventListener('input',update);
+  update();
+  return box;
+}
+function readFieldset(box) {
+  const value=name=>box.querySelector('[data-field='+name+']');
+  const number=name=>{const input=value(name);if (!input || input.value.trim()==='') return null;const n=Number(input.value);return Number.isFinite(n)?n:NaN;};
+  return {date:value('date').value||null,reading:number('reading'),amount:number('amount'),rmd:number('rmd'),
+    newMeter:value('newMeter').checked,units:value('newMeter').checked?number('units'):null};
+}
+function showCalculation(box,meter,line) {
+  const calc=box.querySelector('.calc');
+  const entry=readFieldset(box);
+  const previous=previousReading(line,meter);
+  const parts=[];
+  let used=null;
+  if (entry.newMeter) used=entry.units;
+  else if (previous && entry.reading!==null) used=entry.reading-previous.reading;
+  if (previous) parts.push('Last '+units(previous.reading)+(isIso(previous.date)?' on '+showDate(previous.date):''));
+  calc.replaceChildren(document.createTextNode(parts.join('')));
+  if (used!==null && Number.isFinite(used)) {
+    if (parts.length) calc.append(document.createTextNode(' → '));
+    calc.append(element('b','',units(used)+' units'));
+    const more=[];
+    if (entry.amount && used) more.push(rate(entry.amount/used)+'/unit');
+    if (previous && isIso(previous.date) && entry.date) {
+      const days=daysBetween(previous.date,entry.date);
+      if (days>0) more.push(days+' days',upTo2.format(used/days)+' a day');
+    }
+    if (more.length) calc.append(document.createTextNode(' · '+more.join(' · ')));
+  } else if (!parts.length) calc.append(document.createTextNode('No earlier reading for this meter.'));
+  calc.hidden=!calc.textContent;
+}
+function openBill(entry=null,focus=null) {
+  if (!wb) return;
+  editing=entry;focusField=focus;confirmWarnings=false;
+  const line=entry?entry.row:(wb.model.rows[wb.model.rows.length-1]?.row??FIRST_ROW-1)+1;
+  get('billTitle').textContent=entry?(entry.label?entry.label:monthLabel(entry.month)+(entry.nth?' (second row)':'')):'New bill';
+  get('monthField').hidden=Boolean(entry);
+  get('billMonth').value=entry?'':nextBillMonth()??today().slice(0,7);
+  get('billNote').value=entry?.note??'';
+  get('billWarn').replaceChildren();
+  get('billError').textContent='';
+  get('saveBill').textContent='Save';
+  get('deleteBill').hidden=!entry || entry!==wb.model.rows[wb.model.rows.length-1] || !entry.month;
+  const hint=get('billHint');
+  hint.hidden=!focus;
+  hint.textContent=focus?focus.message+'. '+(focus.value!==null && focus.value!==undefined?'The suggested value is filled in and marked: check it against the bill, then Save.':'Correct it, then Save.'):'';
+  const box=get('meterFields');
+  box.replaceChildren();
+  const shown=wb.model.meters.filter(meter=>entry?.meters[meter.key] || meter.active || focus?.meter===meter.key);
+  for (const meter of wb.model.meters) {
+    const set=meterFieldset(meter,entry?.meters[meter.key],line);
+    set.hidden=!shown.includes(meter);
+    box.append(set);
+  }
+  get('otherMeters').hidden=shown.length===wb.model.meters.length;
+  if (focus) {
+    const input=box.querySelector('fieldset[data-meter='+focus.meter+'] [data-field='+focus.field+']');
+    if (input) {
+      if (focus.value!==null && focus.value!==undefined) {
+        input.value=focus.value;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      input.classList.add('suggested');
+    }
+  }
+  if (!billDialog.open) {
+    billDialog.showModal();
+    history.pushState({bill:true},'');
+  }
+  get('billTitle').focus();
+}
+get('otherMeters').onclick=()=>{
+  for (const set of get('meterFields').children) set.hidden=false;
+  get('otherMeters').hidden=true;
+};
+function closeBill() {if (billDialog.open) billDialog.close();editing=null;}
+let closingBack=false;
+billDialog.addEventListener('close',()=>{
+  if (history.state?.bill && !closingBack) history.back();
+  closingBack=false;
+});
+addEventListener('popstate',()=>{if (billDialog.open) {closingBack=true;billDialog.close();}});
+get('cancelBill').onclick=closeBill;
+get('billForm').addEventListener('input',event=>{
+  confirmWarnings=false;
+  get('saveBill').textContent='Save';
+  get('billWarn').replaceChildren();
+  get('billError').textContent='';
+  event.target.classList?.remove('suggested');
+});
+function recentFigures(meter,line) {
+  const before=wb.model.months.filter(entry=>entry.row<line && entry.meters[meter.key]).slice(-6).map(entry=>entry.meters[meter.key]);
+  return {units:median(before.map(r=>r.units).filter(value=>value>0)),perUnit:median(before.map(r=>r.perUnit).filter(value=>value>0)),
+    rmd:median(wb.model.months.map(entry=>entry.meters[meter.key]?.rmd).filter(Number.isFinite))};
+}
+function checkBill(month,line) {
+  const errors=[], warnings=[];
+  const entries={};
+  for (const set of get('meterFields').children) {
+    const meter=meterOf(set.dataset.meter);
+    const original=editing?.meters[meter.key];
+    const entry=readFieldset(set);
+    const textDate=original?.date && !isIso(original.date);
+    const empty=entry.date===null && entry.reading===null && entry.amount===null && entry.rmd===null && !entry.newMeter;
+    entries[meter.key]={entry,original,empty,textDate};
+    if (empty && !(textDate && (original.reading!==null || original.amount!==null))) continue;
+    const name=meter.name+': ';
+    for (const field of ['reading','amount','rmd','units']) {
+      if (Number.isNaN(entry[field]) || entry[field]<0) errors.push(name+fieldNames[field]+' must be a number, 0 or more.');
+    }
+    if (!entry.date && !textDate) errors.push(name+'pick the reading date.');
+    if (entry.reading===null) errors.push(name+'type the meter reading.');
+    if (entry.newMeter && entry.units===null) errors.push(name+'type the units shown on the bill, because a new meter was fitted.');
+    const previous=previousReading(line,meter);
+    if (previous && entry.reading!==null && !entry.newMeter && entry.reading<previous.reading) {
+      errors.push(name+'the reading '+units(entry.reading)+' is lower than last time ('+units(previous.reading)+'). If a new meter was fitted, tick “New meter fitted”.');
+    }
+    if (errors.length) continue;
+    const used=entry.newMeter?entry.units:previous?entry.reading-previous.reading:null;
+    const usual=recentFigures(meter,line);
+    if (entry.date && previous && isIso(previous.date) && entry.date<=previous.date) {
+      warnings.push(name+'the reading date '+showDate(entry.date)+' is not after the last one ('+showDate(previous.date)+').');
+    }
+    if (entry.date && month) {
+      const start=month+'-01';
+      if (entry.date<start || daysBetween(start,entry.date)>75) warnings.push(name+'the reading date '+showDate(entry.date)+' is far from '+monthLabel(month)+'.');
+    }
+    if (used!==null && usual.units && (used>2.5*usual.units || used<0.3*usual.units)) {
+      warnings.push(name+units(used)+' units is very different from usual (about '+units(usual.units)+').');
+    }
+    if (used && entry.amount && usual.perUnit) {
+      const cost=entry.amount/used;
+      if (cost>2*usual.perUnit || cost<0.5*usual.perUnit) warnings.push(name+rate(cost)+' per unit is very different from usual (about '+rate(usual.perUnit)+').');
+    }
+    if (entry.amount===null) warnings.push(name+'no bill amount. That is fine for an old meter’s last reading.');
+    if (entry.rmd!==null && usual.rmd && entry.rmd>3*usual.rmd) warnings.push(name+'RMD '+upTo2.format(entry.rmd)+' is much higher than usual (about '+upTo2.format(usual.rmd)+').');
+  }
+  return {errors,warnings,entries};
+}
+get('billForm').onsubmit=event=>{
+  event.preventDefault();
+  get('billError').textContent='';
+  const month=editing?editing.month:get('billMonth').value;
+  if (!editing) {
+    const last=wb.model.months[wb.model.months.length-1];
+    if (!/^\d{4}-\d{2}$/.test(month)) {get('billError').textContent='Pick the bill month.';return;}
+    if (last && month<=last.month) {
+      get('billError').textContent='Bills up to '+monthLabel(last.month)+' are already in. To change one, open it from Readings.';
+      return;
+    }
+  }
+  const line=editing?editing.row:(wb.model.rows[wb.model.rows.length-1]?.row??FIRST_ROW-1)+1;
+  const {errors,warnings,entries}=checkBill(month,line);
+  if (errors.length) {get('billError').textContent=errors.join(' ');return;}
+  const filled=Object.entries(entries).filter(([,item])=>!item.empty);
+  if (!editing && !filled.length) {get('billError').textContent='Fill in at least one meter.';return;}
+  if (warnings.length && !confirmWarnings) {
+    const box=get('billWarn');
+    box.replaceChildren(document.createTextNode('Please check:'));
+    const list=element('ul');
+    for (const warning of warnings) list.append(element('li','',warning));
+    box.append(list,document.createTextNode('If it is right, press Save anyway.'));
+    confirmWarnings=true;
+    get('saveBill').textContent='Save anyway';
+    return;
+  }
+  const note=get('billNote').value.trim();
+  const changes=[];
+  if (!editing) {
+    const meters={};
+    for (const [key,{entry}] of filled) {
+      meters[key]={date:entry.date,reading:entry.reading,amount:entry.amount,rmd:meterOf(key).cols.rmd?entry.rmd:null,units:entry.newMeter?entry.units:null};
+    }
+    changes.push({type:'add',month,meters,note});
+  } else {
+    const target={month:editing.month,nth:editing.nth};
+    for (const [key,{entry,empty,textDate}] of Object.entries(entries)) {
+      const meter=meterOf(key);
+      const fields=['date','reading','units','amount'];
+      if (meter.cols.rmd) fields.push('rmd');
+      for (const field of fields) {
+        const old=fieldValue(editing,key,field);
+        let value=field==='units'?(entry.newMeter?entry.units:'calc'):entry[field];
+        // A date typed as text in Excel stays as it is unless a new date is picked.
+        if (field==='date' && value===null && textDate) value=old;
+        if (field==='units' && empty && old==='calc') continue;
+        if (!same(old,value)) changes.push({type:'edit',target,meter:key,field,old,value});
+      }
+    }
+    if (!same(editing.note||null,note||null)) changes.push({type:'edit',target,meter:null,field:'note',old:editing.note||null,value:note||null});
+    if (!changes.length) {closeBill();return;}
+  }
+  if (userChanges(changes)) closeBill();
+};
+get('deleteBill').onclick=()=>{
+  if (!editing) return;
+  if (!confirm('Delete the whole '+monthLabel(editing.month)+' row from the sheet? A daily backup copy is kept in OneDrive.')) return;
+  if (userChanges([{type:'delete',target:{month:editing.month,nth:editing.nth},snapshot:snapshot(editing)}])) closeBill();
+};
+get('newBill').onclick=()=>openBill();
+
+// ---------------------------------------------------------------------------
+// Keeping changes on the device until they reach OneDrive
+// ---------------------------------------------------------------------------
+const CONFIG=window.CONFIG||{};
+let base=null;            // the workbook as last synced: {itemId,name,eTag,cTag,bytes,backupDay}
+let pending=[];           // changes not yet saved to OneDrive
+let busyRebuilding=false;
+function userChanges(changes) {
+  if (busyRebuilding) {get('billError').textContent='Syncing with OneDrive. Try again in a moment.';return false;}
+  try {
+    for (const change of changes) {
+      if (applyChange(change)===ALREADY_DONE) continue;
+      pending.push(change);
+    }
+  } catch(error) {
+    get('billError').textContent=error.message.replace(/\.?$/,'.');
+    // Put the copy in memory back to the last saved file plus the changes kept so far.
+    withRebuildLock(()=>rebuild(base.bytes,pending)).catch(()=>{});
+    savePending();
+    return false;
+  }
+  savePending();
+  showSyncState();
+  scheduleSync(1500);
+  render();
+  status('Saved on this device. Sending to OneDrive…');
+  return true;
+}
+function store(mode,key,value) {
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('hh-electricity-onedrive',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('state');
+    request.onerror=()=>reject(request.error);
+    request.onblocked=()=>reject(new Error('Storage on this device is busy.'));
+    request.onsuccess=()=>{
+      const database=request.result;
+      try {
+        const transaction=database.transaction('state',mode);
+        const objects=transaction.objectStore('state');
+        const result=mode==='readonly'?objects.get(key):value===undefined?objects.delete(key):objects.put(value,key);
+        transaction.oncomplete=()=>{database.close();resolve(result.result);};
+        transaction.onabort=()=>{database.close();reject(transaction.error);};
+      } catch(error) {database.close();reject(error);}
+    };
+  });
+}
+function savePending() {
+  return store('readwrite','pending',pending).catch(()=>{
+    status('Could not keep your changes on this device. Keep the app open until they reach OneDrive.');
+  });
+}
+async function rebuild(bytes,changes) {
+  const opened=await readWorkbook(bytes,base.name);
+  const first=!wb;
+  wb=opened;
+  const kept=[], skipped=[];
+  for (const change of changes) {
+    // A change that is already in this copy is finished: drop it.
+    try {if (applyChange(change)!==ALREADY_DONE) kept.push(change);}
+    catch(error) {
+      skipped.push(describeChange(change)+' ('+error.message.replace(/\.$/,'')+')');
+      wb=await readWorkbook(bytes,base.name);
+      for (const change of kept) applyChange(change);
+    }
+  }
+  if (first) showWorkbook();
+  else render();
+  return {kept,skipped};
+}
+async function withRebuildLock(task) {
+  busyRebuilding=true;
+  try {return await task();} finally {busyRebuilding=false;}
+}
+async function exportWorkbook() {
+  const parts=new Map(wb.parts);
+  const serialize=document=>utf8.encode(new XMLSerializer().serializeToString(document));
+  if (parts.has('xl/calcChain.xml')) {
+    // Excel rebuilds its calculation list by itself; an out-of-date one would make it repair the file.
+    for (const [path,tag,attribute,suffix] of [
+      ['xl/_rels/workbook.xml.rels','Relationship','Type','/calcChain'],
+      ['[Content_Types].xml','Override','PartName','/xl/calcChain.xml'],
+    ]) {
+      const part=xml(await readPart(parts,path));
+      for (const node of all(part,tag)) if (node.getAttribute(attribute)?.endsWith(suffix)) node.remove();
+      parts.set(path,storedPart(serialize(part)));
+    }
+    parts.delete('xl/calcChain.xml');
+  }
+  // Ask Excel to recalculate every formula when it opens the file.
+  let calc=all(wb.book,'calcPr')[0];
+  if (!calc) {
+    calc=wb.book.createElementNS(mainNS,'calcPr');
+    const root=wb.book.documentElement;
+    const before=Array.from(root.children).find(node=>['oleSize','customWorkbookViews','pivotCaches','smartTagPr','smartTagTypes',
+      'webPublishing','fileRecoveryPr','webPublishObjects','extLst'].includes(node.localName));
+    root.insertBefore(calc,before??null);
+  }
+  calc.setAttribute('fullCalcOnLoad','1');
+  parts.set('xl/workbook.xml',await packedPart(serialize(wb.book)));
+  const dimension=all(wb.sheet,'dimension')[0];
+  if (dimension) {
+    const last=Math.max(...wb.rows.keys());
+    const ref=dimension.getAttribute('ref');
+    const lastCol=(ref.split(':')[1]??'AC1').replace(/\d+$/,'');
+    dimension.setAttribute('ref','A1:'+lastCol+last);
+  }
+  parts.set(wb.sheetPath,await packedPart(serialize(wb.sheet)));
+  return zip(parts);
+}
+
+// ---------------------------------------------------------------------------
+// Microsoft sign-in (authorization code flow with PKCE; no passwords or
+// secrets are kept in this app). The Ledger app shares this web address, so
+// everything here is stored under its own hh-electricity names.
+// ---------------------------------------------------------------------------
+const AUTH_KEY='hh-electricity-auth', PKCE_KEY='hh-electricity-pkce';
+const ACCOUNT_KEY='hh-electricity-account', SILENT_KEY='hh-electricity-silent-renewal';
+const SCOPES='Files.ReadWrite offline_access';
+const SIGN_IN_LIFETIME=23*3600000;
+class SignInNeeded extends Error {}
+class Offline extends Error {}
+const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const base64url=buffer=>btoa(String.fromCharCode(...new Uint8Array(buffer))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const randomText=length=>base64url(crypto.getRandomValues(new Uint8Array(length)));
+async function net(url,options) {
+  try {return await fetch(url,options);}
+  catch {throw new Offline('No connection to OneDrive.');}
+}
+async function signIn(prompt) {
+  const verifier=randomText(48), state=randomText(16);
+  localStorage.setItem(PKCE_KEY,JSON.stringify({verifier,state,silent:prompt==='none'}));
+  const challenge=base64url(await crypto.subtle.digest('SHA-256',utf8.encode(verifier)));
+  const query=new URLSearchParams({client_id:CONFIG.CLIENT_ID,response_type:'code',redirect_uri:redirectUri(),
+    response_mode:'query',scope:SCOPES,state,code_challenge:challenge,code_challenge_method:'S256'});
+  if (prompt) query.set('prompt',prompt);
+  location.assign(CONFIG.AUTHORITY+'/authorize?'+query);
+}
+async function renewSignInSilently() {
+  // Microsoft limits web app sign-ins to 24 hours. Renew without asking if the browser is still signed in.
+  if (!localStorage.getItem(ACCOUNT_KEY) || !navigator.onLine) return false;
+  const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  if (tokens && Date.now()-(tokens.signedInAt??0)<SIGN_IN_LIFETIME) return false;
+  if (Date.now()-Number(localStorage.getItem(SILENT_KEY)||0)<10*60000) return false;
+  try {
+    await fetch(CONFIG.AUTHORITY+'/authorize',{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(5000)});
+  } catch {return false;}
+  localStorage.setItem(SILENT_KEY,String(Date.now()));
+  await signIn('none');
+  return true;
+}
+async function finishSignIn() {
+  const query=new URLSearchParams(location.search);
+  if (!query.has('code') && !query.has('error')) return;
+  history.replaceState(null,'',redirectUri());
+  const saved=JSON.parse(localStorage.getItem(PKCE_KEY)||'null');
+  localStorage.removeItem(PKCE_KEY);
+  if (query.has('error') && saved?.silent) throw new Error('Sign in again to sync with OneDrive. Your changes are kept on this device.');
+  if (query.has('error')) throw new Error('Sign-in was not completed. '+(query.get('error_description')||query.get('error')));
+  if (!saved || saved.state!==query.get('state')) throw new Error('Sign-in could not be verified. Please sign in again.');
+  await tokenRequest({grant_type:'authorization_code',code:query.get('code'),redirect_uri:redirectUri(),code_verifier:saved.verifier});
+}
+async function tokenRequest(fields) {
+  const response=await net(CONFIG.AUTHORITY+'/token',{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:CONFIG.CLIENT_ID,scope:SCOPES,...fields})});
+  const data=await response.json().catch(()=>({}));
+  if (!response.ok) {
+    const error=new Error(data.error_description||'Microsoft sign-in failed.');
+    error.code=data.error;
+    throw error;
+  }
+  const previous=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  const tokens={access:data.access_token,expires:Date.now()+(Number(data.expires_in)-120)*1000,
+    refresh:data.refresh_token??fields.refresh_token,
+    signedInAt:fields.grant_type==='authorization_code'?Date.now():previous?.signedInAt??0};
+  localStorage.setItem(AUTH_KEY,JSON.stringify(tokens));
+  localStorage.setItem(ACCOUNT_KEY,'1');
+  return tokens;
+}
+async function accessToken() {
+  const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  if (!tokens) throw new SignInNeeded('Sign in to sync with OneDrive.');
+  if (tokens.access && tokens.expires>Date.now()) return tokens.access;
+  if (!tokens.refresh) throw new SignInNeeded('Sign in again to sync with OneDrive.');
+  try {
+    return (await tokenRequest({grant_type:'refresh_token',refresh_token:tokens.refresh})).access;
+  } catch(error) {
+    if (error instanceof Offline) throw error;
+    localStorage.removeItem(AUTH_KEY);
+    throw new SignInNeeded('Your Microsoft sign-in has expired. Sign in again to sync.');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// OneDrive (Microsoft Graph)
+// ---------------------------------------------------------------------------
+async function graph(path,options={},retry=true) {
+  const token=await accessToken();
+  const response=await net(CONFIG.GRAPH+path,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
+  if (response.status===401 && retry) {
+    const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+    if (tokens) localStorage.setItem(AUTH_KEY,JSON.stringify({...tokens,access:null}));
+    return graph(path,options,false);
+  }
+  return response;
+}
+async function graphError(response) {
+  const data=await response.json().catch(()=>({}));
+  const error=new Error(data.error?.message||'OneDrive answered with error '+response.status+'.');
+  error.status=response.status;
+  return error;
+}
+const filePath=()=>String(CONFIG.FILE_PATH||'').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+async function remoteItem() {
+  if (base?.itemId) {
+    const response=await graph('/me/drive/items/'+encodeURIComponent(base.itemId));
+    if (response.ok) return response.json();
+    if (response.status!==404) throw await graphError(response);
+  }
+  const response=await graph('/me/drive/root:/'+filePath());
+  if (response.status===404) unsupported('Could not find “'+CONFIG.FILE_PATH+'” in your OneDrive. Check FILE_PATH in config.js.');
+  if (!response.ok) throw await graphError(response);
+  return response.json();
+}
+async function download(item) {
+  const url=item['@microsoft.graph.downloadUrl'];
+  const response=url?await net(url):await graph('/me/drive/items/'+encodeURIComponent(item.id)+'/content');
+  if (!response.ok) throw await graphError(response);
+  return response.arrayBuffer();
+}
+const localDay=()=>today();
+let backupWarning='';
+async function dailyBackup(item) {
+  // Before the first save of each day, keep a copy of the workbook as it was.
+  const day=localDay();
+  const folder=item.parentReference?.id;
+  if (base.backupDay===day || !folder || !CONFIG.BACKUP_FOLDER) return;
+  try {
+    const created=await graph('/me/drive/items/'+encodeURIComponent(folder)+'/children',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:CONFIG.BACKUP_FOLDER,folder:{},'@microsoft.graph.conflictBehavior':'fail'})});
+    if (!created.ok && created.status!==409) throw await graphError(created);
+    const name=base.name.replace(/\.xlsx$/i,'')+' - Backup '+day+'.xlsx';
+    const saved=await graph('/me/drive/items/'+encodeURIComponent(folder)+':/'+encodeURIComponent(CONFIG.BACKUP_FOLDER)+'/'+
+      encodeURIComponent(name)+':/content?@microsoft.graph.conflictBehavior=fail',
+      {method:'PUT',headers:{'Content-Type':excelType},body:base.bytes});
+    if (!saved.ok && saved.status!==409) throw await graphError(saved);
+    base.backupDay=day;
+    backupWarning='';
+  } catch(error) {
+    if (error instanceof Offline || error instanceof SignInNeeded) throw error;
+    backupWarning=' Today’s backup copy could not be made: '+error.message;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sync: get the latest copy, apply this device's changes, save with a check
+// that nobody else saved in between (If-Match), and repeat if they did.
+// ---------------------------------------------------------------------------
+let syncing=false, syncAgain=false, syncTimer=0, lastSync=0;
+let needsSignIn=true, offline=false, syncProblem='';
+function scheduleSync(delay=0) {
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(sync,delay);
+}
+async function sync() {
+  if (!CONFIG.CLIENT_ID || needsSignIn) {showSyncState();return;}
+  if (syncing) {syncAgain=true;return;}
+  syncing=true;syncAgain=false;
+  showSyncState();
+  const skipped=[];
+  let saved=false, refreshed=false, opened=false;
+  try {
+    // An upload whose answer never arrived (connection lost, app closed): see below.
+    let unconfirmed=await store('readonly','unconfirmed').catch(()=>null);
+    for (let attempt=0;;attempt++) {
+      const item=await remoteItem();
+      offline=false;
+      if (unconfirmed && base && item.id===base.itemId && item.cTag===base.cTag) {
+        // OneDrive's copy is unchanged, so that upload never arrived. The changes are still waiting.
+        unconfirmed=null;
+        await store('readwrite','unconfirmed',undefined).catch(()=>{});
+      }
+      if (!base || item.id!==base.itemId || item.cTag!==base.cTag) {
+        if (!base) status('Opening '+item.name+' from OneDrive…');
+        const bytes=await download(item);
+        if (unconfirmed) {
+          // If OneDrive's copy is exactly the file this device uploaded, that upload did succeed.
+          if (await fingerprint(bytes)===unconfirmed.hash) {
+            pending=pending.slice(unconfirmed.count);
+            saved=true;
+            await savePending();
+          }
+          unconfirmed=null;
+          await store('readwrite','unconfirmed',undefined).catch(()=>{});
+        }
+        await withRebuildLock(async()=>{
+          const previous=base;
+          opened=!previous;refreshed=Boolean(previous);
+          base={itemId:item.id,name:item.name,eTag:item.eTag,cTag:item.cTag,bytes,backupDay:previous?.backupDay};
+          try {
+            const result=await rebuild(bytes,pending);
+            pending=result.kept;
+            skipped.push(...result.skipped);
+          } catch(error) {
+            base=previous;
+            throw error;
+          }
+          await store('readwrite','base',base);
+          await savePending();
+        });
+      } else if (item.eTag!==base.eTag) {
+        base.eTag=item.eTag;
+        await store('readwrite','base',base);
+      }
+      if (!pending.length) break;
+      status('Saving to OneDrive…');
+      let bytes, count;
+      await withRebuildLock(async()=>{
+        bytes=new Uint8Array(await (await exportWorkbook()).arrayBuffer());
+        count=pending.length;
+      });
+      await dailyBackup(item);
+      unconfirmed={hash:await fingerprint(bytes),count};
+      await store('readwrite','unconfirmed',unconfirmed).catch(()=>{});
+      const response=await graph('/me/drive/items/'+encodeURIComponent(base.itemId)+'/content',
+        {method:'PUT',headers:{'If-Match':base.eTag,'Content-Type':excelType},body:bytes});
+      if (response.status===412 || !response.ok) {
+        unconfirmed=null;
+        await store('readwrite','unconfirmed',undefined).catch(()=>{});
+      }
+      // 412: another device saved first. Get its copy, apply these changes again, retry.
+      if (response.status===412 && attempt<4) continue;
+      if (!response.ok) throw await graphError(response);
+      const result=await response.json();
+      base={...base,eTag:result.eTag,cTag:result.cTag,bytes:bytes.buffer};
+      pending=pending.slice(count);
+      saved=true;
+      await store('readwrite','base',base);
+      await savePending();
+      unconfirmed=null;
+      await store('readwrite','unconfirmed',undefined).catch(()=>{});
+      if (!pending.length) break;
+    }
+    syncProblem='';
+    const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    if (skipped.length) status('Synced. Not applied: '+skipped.join('; ')+'.');
+    else if (opened) status('Opened '+base.name+' from OneDrive.'+backupWarning);
+    else if (saved) status('Saved to OneDrive at '+time+'.'+backupWarning);
+    else if (refreshed) status('Updated with changes from another device at '+time+'.');
+  } catch(error) {
+    if (error instanceof SignInNeeded) {
+      needsSignIn=true;
+      status(error.message+(pending.length?' Your changes are kept on this device.':''));
+    } else if (error instanceof Offline) {
+      offline=true;
+      status(pending.length?'Offline. Your changes are kept on this device and will be saved to OneDrive when you are back online.'
+        :base?'Offline. Showing the copy kept on this device.':'Offline. Connect to the internet to open the workbook the first time.');
+    } else if (error.status===423) {
+      syncProblem='locked';
+      status('OneDrive says the Excel file is locked, probably because it is open in Excel. Close it there; the app will try again.');
+    } else {
+      syncProblem=error.message;
+      status('Could not sync with OneDrive. '+error.message+(pending.length?' Your changes are kept on this device.':''));
+    }
+  } finally {
+    syncing=false;
+    lastSync=Date.now();
+    showSyncState();
+    if (syncAgain) scheduleSync(500);
+  }
+}
+function showSyncState() {
+  const badge=get('fileState');
+  const count=pending.length;
+  const waiting=count+' change'+(count===1?'':'s');
+  let state='', text='';
+  if (!CONFIG.CLIENT_ID) [state,text]=['error','Setup needed'];
+  else if (syncing) [state,text]=['saving','Syncing…'];
+  else if (needsSignIn) [state,text]=['signin',count?waiting+' not synced':'Not signed in'];
+  else if (offline) [state,text]=['offline','Offline'+(count?' · '+waiting+' waiting':'')];
+  else if (syncProblem) [state,text]=['error',count?waiting+' not synced':'Sync problem'];
+  else if (count) [state,text]=['pending',waiting+' not synced'];
+  else if (base) [state,text]=['updated','Saved to OneDrive'];
+  badge.dataset.state=state;
+  badge.hidden=!state;
+  badge.textContent=text;
+  badge.title=base?.name??'';
+  get('syncNow').hidden=syncing || needsSignIn || !CONFIG.CLIENT_ID || !(count || offline || syncProblem);
+  get('signIn').hidden=!needsSignIn || !CONFIG.CLIENT_ID;
+  get('signOut').hidden=needsSignIn || !CONFIG.CLIENT_ID;
+}
+get('syncNow').onclick=()=>sync();
+get('signIn').onclick=()=>signIn('select_account').catch(error=>status('Could not start sign-in. '+error.message));
+get('signOut').onclick=async()=>{
+  const count=pending.length;
+  if (count && !confirm(count+' change'+(count===1?' has':'s have')+' not reached OneDrive yet. '+
+    'They stay on this device and are saved after you sign in again. Sign out?')) return;
+  localStorage.removeItem(AUTH_KEY);
+  localStorage.removeItem(ACCOUNT_KEY);
+  needsSignIn=true;
+  if (!count) {
+    await store('readwrite','base',undefined).catch(()=>{});
+    base=null;wb=null;
+    closeBill();
+    get('workspace').hidden=true;
+    get('newBill').hidden=true;
+  }
+  showSyncState();
+  status(count?'Signed out. Your unsynced changes are kept on this device.':'Signed out. The workbook copy was removed from this device.');
+};
+addEventListener('online',()=>{offline=false;scheduleSync(0);});
+addEventListener('offline',()=>{offline=true;showSyncState();});
+document.addEventListener('visibilitychange',()=>{
+  if (document.visibilityState==='visible' && Date.now()-lastSync>30000) scheduleSync(0);
+});
+setInterval(()=>{
+  if (document.visibilityState!=='visible' || syncing || needsSignIn) return;
+  if (pending.length || Date.now()-lastSync>5*60000) sync();
+},30000);
+async function start() {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+  if (!CONFIG.CLIENT_ID) {
+    showSyncState();
+    status('This app is not connected to Microsoft yet. Add the Application (client) ID to config.js; see SETUP.md.');
+    return;
+  }
+  let signInMessage='';
+  try {await finishSignIn();}
+  catch(error) {signInMessage=error.message;}
+  if (!signInMessage && await renewSignInSilently()) {status('Renewing your Microsoft sign-in…');return;}
+  needsSignIn=!localStorage.getItem(AUTH_KEY);
+  try {
+    base=await store('readonly','base')??null;
+    pending=await store('readonly','pending')??[];
+  } catch {}
+  if (base) {
+    try {
+      const result=await withRebuildLock(()=>rebuild(base.bytes,pending));
+      pending=result.kept;
+      status(result.skipped.length?'Some changes kept on this device could not be applied: '+result.skipped.join('; ')+'.'
+        :'Opened the copy kept on this device'+(pending.length?' with '+pending.length+' unsynced change'+(pending.length===1?'':'s'):'')+'.');
+    } catch(error) {
+      base=null;
+      status('The copy kept on this device could not be opened. '+error.message);
+    }
+  } else status(needsSignIn?'Sign in with the Microsoft account that has Electricity.xlsx in its OneDrive.':'Connecting to OneDrive…');
+  if (signInMessage) status(signInMessage);
+  showSyncState();
+  if (!needsSignIn) sync();
+}
+start();
+</script>
