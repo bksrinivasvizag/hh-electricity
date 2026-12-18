@@ -53,6 +53,7 @@ main{max-width:900px;margin:0 auto;padding:10px 12px calc(84px + env(safe-area-i
 .compare{margin-top:8px;font-size:14px}
 .up{color:var(--bad)}.down{color:var(--good)}
 .next{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:12px;background:var(--pale);border-color:transparent;color:var(--dark);text-align:left}
+.linkish.more{display:block;padding:10px 14px;border-top:1px solid var(--line);width:100%;text-align:left}
 .check{display:flex;gap:10px;align-items:flex-start;padding:9px 14px;border-top:1px solid var(--line)}
 .check .what{flex:1;min-width:0;font-size:14px}
 .check .what b{font-weight:650}
@@ -69,7 +70,24 @@ main{max-width:900px;margin:0 auto;padding:10px 12px calc(84px + env(safe-area-i
 @media (max-width:480px){.month-row{gap:8px;padding:9px 12px}.month-row .when{min-width:0}}
 .month-row .when small{display:block;font-weight:400;font-size:12px;color:var(--muted);white-space:nowrap}
 .month-row .meters{flex:1;min-width:0;font-size:13px;color:#3b5550}
-.month-row .meters span{display:block}
+.month-row .meters>span{display:block}
+.mline{display:grid;grid-template-columns:66px 82px 62px 1fr;column-gap:8px}
+.mline .mname{color:var(--muted)}
+.mline .mnum{font-variant-numeric:tabular-nums;text-align:right}
+.mline .rmd{display:none}
+.mline .mnote{color:#8a5a00;font-size:12px}
+/* Phones: month and total on top, the meter lines below them at full width. */
+@media (max-width:699px){
+ .month-row{flex-wrap:wrap;row-gap:4px}
+ .month-row .when{flex:1}
+ .month-row .tot{order:2}
+ .month-row .meters{order:3;flex-basis:100%}
+}
+@media (min-width:700px){
+ .month-row .meters{font-size:14px}
+ .mline{grid-template-columns:80px 92px 80px 104px 84px auto;column-gap:14px}
+ .mline .rmd{display:block}
+}
 .month-row .tot{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 .month-row .tot small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .divider{padding:6px 14px;background:#eef5f2;border-top:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted)}
@@ -973,7 +991,8 @@ function renderChecks() {
   head.append(element('h2','',checks.length?'Things to check ('+checks.length+')':'Things to check'));
   head.append(element('p','muted small',checks.length?'These cells look wrong. Nothing changes until you fix one and save it.':'Nothing looks wrong in the sheet.'));
   box.append(head);
-  for (const check of checks) {
+  const shown=showAllChecks?checks:checks.slice(0,4);
+  for (const check of shown) {
     const row=element('div','check');
     const what=element('div','what');
     const title=element('div');
@@ -996,7 +1015,14 @@ function renderChecks() {
     row.append(what,fix,skip);
     box.append(row);
   }
+  if (checks.length>4) {
+    const more=element('button','linkish more',showAllChecks?'Show fewer':'Show all '+checks.length);
+    more.type='button';
+    more.onclick=()=>{showAllChecks=!showAllChecks;renderChecks();};
+    box.append(more);
+  }
 }
+let showAllChecks=false;
 function chartWidth(id) {
   // Draw the chart at the size it is shown, so its text stays readable on phones and wide screens.
   const box=get(id).clientWidth || get('workspace').clientWidth-24;
@@ -1059,11 +1085,18 @@ function renderReadings() {
     for (const meter of wb.model.meters) {
       const reading=entry.meters[meter.key];
       if (!reading) continue;
-      meters.append(element('span','',meter.shortName+': '+units(reading.units)+' u'+(reading.amount!==null?' · '+rupees(reading.amount):' · no bill')+
-        (reading.unitsTyped?' · new meter':'')));
+      // One line per meter; on wide screens its parts line up in columns.
+      const line=element('div','mline');
+      line.append(element('span','mname',meter.shortName),
+        element('span','mnum',reading.units===null?'–':units(reading.units)+' units'),
+        element('span','mnum',reading.amount!==null?rupees(reading.amount):'no bill'),
+        element('span','mnum rate',reading.perUnit?rate(reading.perUnit)+' a unit':''),
+        element('span','mnum rmd',Number.isFinite(reading.rmd)?'RMD '+upTo2.format(reading.rmd):''));
+      if (reading.unitsTyped) line.append(element('span','mnote','new meter'));
+      meters.append(line);
     }
     if (flagged.has(entry.row)) meters.append(element('span','flag','Something here to check'));
-    if (entry.note) meters.append(element('span','muted',entry.note));
+    if (entry.note) meters.append(element('span','muted note',entry.note));
     const total=element('div','tot',rupees(entry.total.amount));
     total.append(element('small','',units(entry.total.units)+' units'));
     button.append(when,meters,total);
