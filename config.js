@@ -1,8 +1,8 @@
 // Settings for the Harmony House Electricity app. See SETUP.md.
 window.CONFIG = {
-  // Application (client) ID from the Microsoft app registration. This is the same registration as the
-  // Hormony House Ledger; the Electricity app's address is added to it as a second redirect URI (SETUP.md).
-  CLIENT_ID: '1f7292cb-c413-48e3-b150-31ebd576ad28',
+  // Application (client) ID of the "HH Electricity" app registration (personal Microsoft accounts,
+  // single-page redirect URI https://bksrinivasvizag.github.io/hh-electricity/). See SETUP.md.
+  CLIENT_ID: 'c9ec03ee-52c0-49b9-b545-b293225f9072',
 
   // Where the electricity workbook is inside your OneDrive, with folders separated by /.
   FILE_PATH: 'Electrical/Harmony House/Electricity.xlsx',
