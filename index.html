@@ -275,8 +275,7 @@ const showDate=iso=>isIso(iso)?iso.slice(8)+'-'+iso.slice(5,7)+'-'+iso.slice(0,4
 const monthLabel=month=>month?monthNames[Number(month.slice(5))-1]+' '+month.slice(0,4):'No month';
 const nextMonth=month=>{let [y,m]=month.split('-').map(Number);m++;if(m>12){m=1;y++;}return y+'-'+String(m).padStart(2,'0');};
 const addMonths=(month,count)=>{let [y,m]=month.split('-').map(Number);const total=y*12+m-1+count;return Math.floor(total/12)+'-'+String(total%12+1).padStart(2,'0');};
-const fyOf=month=>{const [y,m]=month.split('-').map(Number);return m>=4?y:y-1;};
-const fyLabel=year=>year+'–'+String((year+1)%100).padStart(2,'0');
+const yearOf=month=>Number(month.slice(0,4));
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const daysBetween=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/DAY);
 const median=list=>{const sorted=list.filter(Number.isFinite).sort((a,b)=>a-b);if(!sorted.length)return null;
@@ -1026,27 +1025,27 @@ function barChart(items,format,{height=170,width=600}={}) {
   out+='<text x="'+Math.min(width-30,Math.max(30,bestIndex*step+step/2)).toFixed(1)+'" y="11" text-anchor="middle">'+escapeHtml(format(best.value))+'</text>';
   return out+'</svg>';
 }
-function financialYears() {
-  return [...new Set(wb.model.months.map(entry=>fyOf(entry.month)))].sort((a,b)=>b-a);
+function billYears() {
+  return [...new Set(wb.model.months.map(entry=>yearOf(entry.month)))].sort((a,b)=>b-a);
 }
 function renderReadings() {
   const picker=get('readingsYear');
-  const years=financialYears();
+  const years=billYears();
   const chosen=picker.value;
-  picker.replaceChildren(new Option('All years','all'),...years.map(year=>new Option('Year '+fyLabel(year)+' (Apr–Mar)',String(year))));
+  picker.replaceChildren(new Option('All years','all'),...years.map(year=>new Option(String(year),String(year))));
   picker.value=chosen && [...picker.options].some(option=>option.value===chosen)?chosen:String(years[0]??'all');
   const box=get('readings');
   box.replaceChildren();
   const flagged=new Set(findChecks().map(check=>check.entry.row));
-  const rows=wb.model.rows.filter(entry=>picker.value==='all' || (entry.month && fyOf(entry.month)===Number(picker.value)) ||
+  const rows=wb.model.rows.filter(entry=>picker.value==='all' || (entry.month && yearOf(entry.month)===Number(picker.value)) ||
     (!entry.month && picker.value!=='all' && rowYearNear(entry)===Number(picker.value)));
   let year=null;
   for (const entry of rows.slice().reverse()) {
-    if (entry.month && fyOf(entry.month)!==year) {
-      year=fyOf(entry.month);
-      const inYear=rows.filter(item=>item.month && fyOf(item.month)===year);
+    if (entry.month && yearOf(entry.month)!==year) {
+      year=yearOf(entry.month);
+      const inYear=rows.filter(item=>item.month && yearOf(item.month)===year);
       const head=element('div','fy-head');
-      head.append(element('span','','Year '+fyLabel(year)),element('span','num',rupees(sum(inYear.map(item=>item.total.amount)))));
+      head.append(element('span','',String(year)),element('span','num',rupees(sum(inYear.map(item=>item.total.amount)))));
       box.append(head);
     }
     if (entry.label) {box.append(element('div','divider',entry.label));continue;}
@@ -1075,7 +1074,7 @@ function renderReadings() {
 }
 function rowYearNear(entry) {
   const before=wb.model.months.filter(item=>item.row<entry.row).pop();
-  return before?fyOf(before.month):null;
+  return before?yearOf(before.month):null;
 }
 const sum=list=>{const values=list.filter(Number.isFinite);return values.length?values.reduce((a,b)=>a+b,0):null;};
 
@@ -1090,13 +1089,13 @@ function periodRows(period) {
     const from=addMonths(last.month,-11);
     return months.filter(entry=>entry.month>=from);
   }
-  return months.filter(entry=>fyOf(entry.month)===Number(period));
+  return months.filter(entry=>yearOf(entry.month)===Number(period));
 }
 function renderReports() {
   const type=get('reportType').value;
   const periodPicker=get('reportPeriod'), meterPicker=get('reportMeter');
   const chosenPeriod=periodPicker.value, chosenMeter=meterPicker.value;
-  periodPicker.replaceChildren(new Option('Last 12 months','last12'),...financialYears().map(year=>new Option('Year '+fyLabel(year),String(year))),new Option('All years','all'));
+  periodPicker.replaceChildren(new Option('Last 12 months','last12'),...billYears().map(year=>new Option(String(year),String(year))),new Option('All years','all'));
   periodPicker.value=[...periodPicker.options].some(option=>option.value===chosenPeriod)?chosenPeriod:'last12';
   meterPicker.replaceChildren(...wb.model.meters.slice().sort((a,b)=>b.active-a.active).map(meter=>new Option(meter.name+(meter.active?'':' (not in use)'),meter.key)));
   meterPicker.value=[...meterPicker.options].some(option=>option.value===chosenMeter)?chosenMeter:meterPicker.options[0].value;
@@ -1157,24 +1156,24 @@ function monthReport(period) {
     rows.push({total:true,cells:['Total',...meters.flatMap(meter=>[sum(entries.map(entry=>entry.meters[meter.key]?.units)),
       sum(entries.map(entry=>entry.meters[meter.key]?.amount))]),t.units,t.amount,t.perUnit]});
   }
-  const name=period==='last12'?'last 12 months':period==='all'?'all years':'year '+fyLabel(Number(period));
+  const name=period==='last12'?'last 12 months':period==='all'?'all years':String(period);
   return {title:'Month by month, '+name,columns,rows,
     chart:entries.map(entry=>({label:monthNames[Number(entry.month.slice(5))-1]+(period==='all'?' '+entry.month.slice(2,4):''),
       title:monthLabel(entry.month),amount:entry.total.amount,units:entry.total.units,perUnit:entry.total.perUnit}))};
 }
 function yearReport() {
-  const years=financialYears().slice().reverse();
-  const columns=[{label:'Year (Apr–Mar)'},{label:'Months',numeric:true,kind:'number'},{...count,label:'Units'},{...money,label:'Amount'},
+  const years=billYears().slice().reverse();
+  const columns=[{label:'Year'},{label:'Months',numeric:true,kind:'number'},{...count,label:'Units'},{...money,label:'Amount'},
     perUnitColumn,{...money,label:'Average a month'}];
   const chart=[];
   const rows=years.map(year=>{
-    const entries=wb.model.months.filter(entry=>fyOf(entry.month)===year);
+    const entries=wb.model.months.filter(entry=>yearOf(entry.month)===year);
     const t=totalsOf(entries);
     const billed=new Set(entries.filter(entry=>entry.total.amount!==null).map(entry=>entry.month)).size;
-    chart.push({label:fyLabel(year).replace(/^20/,''),title:'Year '+fyLabel(year),amount:t.amount,units:t.units,perUnit:t.perUnit});
-    return {cells:[fyLabel(year),billed,t.units,t.amount,t.perUnit,billed&&t.amount!==null?t.amount/billed:null]};
+    chart.push({label:String(year),title:String(year),amount:t.amount,units:t.units,perUnit:t.perUnit});
+    return {cells:[String(year),billed,t.units,t.amount,t.perUnit,billed&&t.amount!==null?t.amount/billed:null]};
   }).reverse();
-  return {title:'Year by year (April to March)',columns,rows,chart:chart};
+  return {title:'Year by year',columns,rows,chart:chart};
 }
 function meterReport(meter,period) {
   const entries=periodRows(period).filter(entry=>entry.meters[meter.key]);
@@ -1198,7 +1197,7 @@ function meterReport(meter,period) {
     if (meter.cols.perDay) cells.push(null);
     rows.push({total:true,cells});
   }
-  const name=period==='last12'?'last 12 months':period==='all'?'all years':'year '+fyLabel(Number(period));
+  const name=period==='last12'?'last 12 months':period==='all'?'all years':String(period);
   return {title:meter.name+(meter.consumer?' ('+meter.consumer+')':'')+', '+name,columns,rows,
     chart:entries.map(entry=>{const r=entry.meters[meter.key];return {label:monthNames[Number(entry.month.slice(5))-1],
       title:monthLabel(entry.month),amount:r.amount,units:r.units,perUnit:r.perUnit,rmd:r.rmd};})};
