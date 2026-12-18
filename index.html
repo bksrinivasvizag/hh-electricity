@@ -1101,16 +1101,20 @@ function renderReports() {
   meterPicker.value=[...meterPicker.options].some(option=>option.value===chosenMeter)?chosenMeter:meterPicker.options[0].value;
   get('periodField').hidden=type==='years';
   get('meterField').hidden=type!=='meter';
-  const measure=get('reportMeasure').value;
-  const rmdOption=get('reportMeasure').querySelector('option[value=rmd]');
-  rmdOption.hidden=type!=='meter';
-  if (type!=='meter' && measure==='rmd') get('reportMeasure').value='amount';
   const report=type==='years'?yearReport():type==='meter'?meterReport(meterOf(meterPicker.value),periodPicker.value):monthReport(periodPicker.value);
   currentReport=report;
   get('reportTitle').textContent=report.title;
-  const format={amount:rupees,units,perUnit:rate,rmd:value=>upTo2.format(value)}[get('reportMeasure').value];
-  get('reportChart').innerHTML=barChart(report.chart.map(item=>({label:item.label,title:item.title+': '+format(item[get('reportMeasure').value]),
-    value:item[get('reportMeasure').value]})),format,{width:chartWidth('reportChart')});
+  // Chart choices: the three totals, plus RMD (one choice per meter when the report has several meters).
+  const measurePicker=get('reportMeasure'), chosenMeasure=measurePicker.value;
+  measurePicker.replaceChildren(new Option('Bill amount','amount'),new Option('Units','units'),new Option('Cost per unit','perUnit'),
+    ...(report.rmdCharts??[]).map(item=>new Option(item.label,item.key)));
+  const keys=[...measurePicker.options].map(option=>option.value);
+  measurePicker.value=keys.includes(chosenMeasure)?chosenMeasure:
+    chosenMeasure.startsWith('rmd') && keys.find(key=>key.startsWith('rmd'))||'amount';
+  const measure=measurePicker.value;
+  const format=measure.startsWith('rmd')?value=>value==null||!Number.isFinite(value)?'–':upTo2.format(value):{amount:rupees,units,perUnit:rate}[measure];
+  get('reportChart').innerHTML=barChart(report.chart.map(item=>({label:item.label,title:item.title+': '+format(item[measure]),
+    value:item[measure]})),format,{width:chartWidth('reportChart')});
   const table=get('reportTable');
   table.replaceChildren();
   const head=table.createTHead().insertRow();
@@ -1134,6 +1138,10 @@ function renderReports() {
 const money={label:'',numeric:true,format:rupees,kind:'money'};
 const count={label:'',numeric:true,format:units,kind:'number'};
 const perUnitColumn={label:'Per unit',numeric:true,format:rate,kind:'decimal'};
+const rmdColumn={label:'RMD',numeric:true,format:value=>value==null||!Number.isFinite(value)?'–':upTo2.format(value),kind:'decimal'};
+const rmdOf=(entry,meter)=>{const value=entry.meters[meter.key]?.rmd;return Number.isFinite(value)?value:null;};
+// Meters that have an RMD column and at least one RMD figure among these months.
+const rmdMetersOf=entries=>wb.model.meters.filter(meter=>meter.cols.rmd && entries.some(entry=>rmdOf(entry,meter)!==null));
 function totalsOf(entries) {
   const amount=sum(entries.map(entry=>entry.total.amount));
   const unitsTotal=sum(entries.map(entry=>entry.total.units));
@@ -1148,32 +1156,42 @@ function monthReport(period) {
   const columns=[{label:'Month'}];
   for (const meter of meters) columns.push({...count,label:meter.shortName+' units'},{...money,label:meter.shortName+' ₹'});
   columns.push({...count,label:'Total units'},{...money,label:'Total ₹'},perUnitColumn);
+  const rmdMeters=rmdMetersOf(entries);
+  for (const meter of rmdMeters) columns.push({...rmdColumn,label:'RMD '+meter.shortName});
   const rows=entries.map(entry=>({cells:[monthLabel(entry.month)+(entry.nth?' (2nd row)':''),
     ...meters.flatMap(meter=>[entry.meters[meter.key]?.units??null,entry.meters[meter.key]?.amount??null]),
-    entry.total.units,entry.total.amount,entry.total.perUnit]}));
+    entry.total.units,entry.total.amount,entry.total.perUnit,...rmdMeters.map(meter=>rmdOf(entry,meter))]}));
   if (entries.length>1) {
     const t=totalsOf(entries);
     rows.push({total:true,cells:['Total',...meters.flatMap(meter=>[sum(entries.map(entry=>entry.meters[meter.key]?.units)),
-      sum(entries.map(entry=>entry.meters[meter.key]?.amount))]),t.units,t.amount,t.perUnit]});
+      sum(entries.map(entry=>entry.meters[meter.key]?.amount))]),t.units,t.amount,t.perUnit,...rmdMeters.map(()=>null)]});
   }
   const name=period==='last12'?'last 12 months':period==='all'?'all years':String(period);
   return {title:'Month by month, '+name,columns,rows,
+    rmdCharts:rmdMeters.map(meter=>({key:'rmd:'+meter.key,label:'RMD '+meter.shortName})),
     chart:entries.map(entry=>({label:monthNames[Number(entry.month.slice(5))-1]+(period==='all'?' '+entry.month.slice(2,4):''),
-      title:monthLabel(entry.month),amount:entry.total.amount,units:entry.total.units,perUnit:entry.total.perUnit}))};
+      title:monthLabel(entry.month),amount:entry.total.amount,units:entry.total.units,perUnit:entry.total.perUnit,
+      ...Object.fromEntries(rmdMeters.map(meter=>['rmd:'+meter.key,rmdOf(entry,meter)]))}))};
 }
 function yearReport() {
   const years=billYears().slice().reverse();
   const columns=[{label:'Year'},{label:'Months',numeric:true,kind:'number'},{...count,label:'Units'},{...money,label:'Amount'},
     perUnitColumn,{...money,label:'Average a month'}];
+  const rmdMeters=rmdMetersOf(wb.model.months);
+  for (const meter of rmdMeters) columns.push({...rmdColumn,label:'Highest RMD '+meter.shortName});
   const chart=[];
   const rows=years.map(year=>{
     const entries=wb.model.months.filter(entry=>yearOf(entry.month)===year);
     const t=totalsOf(entries);
     const billed=new Set(entries.filter(entry=>entry.total.amount!==null).map(entry=>entry.month)).size;
-    chart.push({label:String(year),title:String(year),amount:t.amount,units:t.units,perUnit:t.perUnit});
-    return {cells:[String(year),billed,t.units,t.amount,t.perUnit,billed&&t.amount!==null?t.amount/billed:null]};
+    const highest=rmdMeters.map(meter=>{const values=entries.map(entry=>rmdOf(entry,meter)).filter(Number.isFinite);
+      return values.length?Math.max(...values):null;});
+    chart.push({label:String(year),title:String(year),amount:t.amount,units:t.units,perUnit:t.perUnit,
+      ...Object.fromEntries(rmdMeters.map((meter,index)=>['rmd:'+meter.key,highest[index]]))});
+    return {cells:[String(year),billed,t.units,t.amount,t.perUnit,billed&&t.amount!==null?t.amount/billed:null,...highest]};
   }).reverse();
-  return {title:'Year by year',columns,rows,chart:chart};
+  return {title:'Year by year',columns,rows,chart:chart,
+    rmdCharts:rmdMeters.map(meter=>({key:'rmd:'+meter.key,label:'Highest RMD '+meter.shortName}))};
 }
 function meterReport(meter,period) {
   const entries=periodRows(period).filter(entry=>entry.meters[meter.key]);
@@ -1199,6 +1217,7 @@ function meterReport(meter,period) {
   }
   const name=period==='last12'?'last 12 months':period==='all'?'all years':String(period);
   return {title:meter.name+(meter.consumer?' ('+meter.consumer+')':'')+', '+name,columns,rows,
+    rmdCharts:meter.cols.rmd?[{key:'rmd',label:'RMD'}]:[],
     chart:entries.map(entry=>{const r=entry.meters[meter.key];return {label:monthNames[Number(entry.month.slice(5))-1],
       title:monthLabel(entry.month),amount:r.amount,units:r.units,perUnit:r.perUnit,rmd:r.rmd};})};
 }
